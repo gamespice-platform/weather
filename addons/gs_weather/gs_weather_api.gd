@@ -7,5 +7,6 @@ extends RefCounted
 ## because every pack built before that no longer compiles against this addon.
 
 # 1: GSWeatherDoc, GSWeatherSchedule, GSWeatherConfig and the GSWeather node.
-const LEVEL := 1
+# 2: GSWeather.fade_in.
+const LEVEL := 2
 const OLDEST := 1

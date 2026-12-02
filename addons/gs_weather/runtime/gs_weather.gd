@@ -73,6 +73,11 @@ signal ambience_inside_changed(inside: bool)
 ## Quality and accessibility. A game assigns its own, or lets [method apply_config] do it.
 @export var config: GSWeatherConfig = GSWeatherConfig.new()
 
+## Seconds a newly set document takes to come in: the precipitation's density and the fog's
+## density rise from nothing (from the map's own fog) over this long instead of in one frame.
+## 0 (the default) sets them at once.
+@export_range(0.0, 30.0, 0.1, "or_greater") var fade_in: float = 0.0
+
 var doc: GSWeatherDoc = null
 
 var _fx: Node3D = null:
@@ -86,6 +91,8 @@ var _last_t: float = 0.0
 var _have_t: bool = false
 var _wind: Vector3 = Vector3.ZERO
 var _time: float = 0.0
+# 0 to 1 while a document fades in ([member fade_in]); the precipitation follows it in tenths.
+var _ramp: float = 1.0
 
 var _env: Environment = null
 var _fog_dirty: bool = false
@@ -152,6 +159,7 @@ func setup(d: GSWeatherDoc) -> void:
 	_have_t = false
 	_clock = 0.0
 	_fog_dirty = d.has_fog
+	_ramp = 0.0 if fade_in > 0.0 else 1.0
 	if d.has_precipitation:
 		_build_fx()
 	GSLog.info(CHANNEL, "weather set", {"doc": d.describe(), "fx": _fx != null, "fog_via": "gs-lighting" if lighting_available() else "plain"})
@@ -177,6 +185,9 @@ func advance(delta: float, camera_pos: Vector3, match_time: float = -1.0) -> voi
 		_clock += delta
 		_time = _clock
 	_wind = GSWeatherSchedule.wind_at(doc, _time)
+	if _ramp < 1.0:
+		_ramp = minf(1.0, _ramp + delta / fade_in) if fade_in > 0.0 else 1.0
+		_fog_dirty = _fog_dirty or doc.has_fog
 	_sync_fx(delta, camera_pos)
 	_apply_fog()
 	_events(camera_pos)
@@ -255,9 +266,11 @@ func _sync_fx(delta: float, camera_pos: Vector3) -> void:
 	if config.quality != _fx_quality:
 		_fx_quality = config.quality
 		_fx.set("quality", config.quality)  # perf-lint: allow dynamic_call only when the setting changed
-	if not is_equal_approx(config.density_scale, _fx_density):
-		_fx_density = config.density_scale
-		_fx.set("density_scale", config.density_scale)  # perf-lint: allow dynamic_call only when the setting changed
+	# A fade steps in tenths: each step rebuilds gs-fx's flakes, so not every frame.
+	var density := config.density_scale * ceilf(_ramp * 10.0) / 10.0
+	if not is_equal_approx(density, _fx_density):
+		_fx_density = density
+		_fx.set("density_scale", density)  # perf-lint: allow dynamic_call only when the setting or the fade's tenth changed
 	# gs-fx is optional and has no class_name here, so it is driven by name.
 	if _fx_has_gust:
 		_fx.call("set_gust", gust())  # perf-lint: allow dynamic_call optional addon without class_name
@@ -288,8 +301,10 @@ func _apply_fog() -> void:
 			_env_warned = true
 			GSLog.warn(CHANNEL, "no world environment to write fog onto; the fog waits for one (weather never makes a second)")
 		return
+	# Saved once per environment: a fade lerps from the map's own fog, not from weather's last frame.
+	if _fog_saved.is_empty() or env != _env:
+		_fog_saved = _snapshot_fog(env)
 	_env = env
-	_fog_saved = _snapshot_fog(env)
 	if lighting_available():
 		var light_doc: Variant = (load(_LIGHT_DOC) as Script).call("from_dictionary", {"fog": {
 			"enabled": true, "colour": [doc.fog_colour.r, doc.fog_colour.g, doc.fog_colour.b],
@@ -297,6 +312,9 @@ func _apply_fog() -> void:
 		(load(_LIGHT_RIG) as Script).call("apply_fog", env, light_doc, 1.0)
 	else:
 		_apply_fog_plain(env)
+	if _ramp < 1.0:
+		var was: float = float(_fog_saved["fog_density"]) if bool(_fog_saved["fog_enabled"]) else 0.0
+		env.fog_density = lerpf(was, env.fog_density, _ramp)
 	_fog_dirty = false
 
 

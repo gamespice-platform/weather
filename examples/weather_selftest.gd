@@ -17,7 +17,7 @@ extends Node
 
 const SECTIONS := 11
 ## Checks that always run.
-const CHECKS_BASE := 124
+const CHECKS_BASE := 128
 ## Extra checks when GameSpice FX is installed, and when GameSpice Lighting is.
 const CHECKS_FX := 4
 const CHECKS_LIGHTING := 2
@@ -520,6 +520,8 @@ func _test_fog() -> void:
 	w.clear()
 	_check(is_equal_approx(env.fog_depth_end, 33.0), "and clearing restores the map's fog, not the first document's")
 
+	_test_fog_fade(w, env)
+
 	var plain_world := _env_world()
 	var no_fog := GSWeather.new()
 	no_fog.config = GSWeatherConfig.new()
@@ -552,6 +554,22 @@ func _test_fog() -> void:
 	bare.advance(0.016, Vector3.ZERO, 1.0)
 	_check(_count_world_environments(bare) == 0 and bare.describe().contains("fog pending"), "with no environment anywhere it makes none and says the fog is pending")
 	bare.free()
+
+
+## fade_in: the fog rises from the map's own density over the fade, not in one frame.
+func _test_fog_fade(w: GSWeather, env: Environment) -> void:
+	w.fade_in = 2.0
+	w.apply(_storm())
+	w.advance(0.5, Vector3.ZERO, 1.0)
+	var quarter := env.fog_density
+	_check(quarter > 0.25 and quarter < 0.9, "with fade_in the fog starts between the map's density and the document's (%.3f)" % quarter)
+	w.advance(0.5, Vector3.ZERO, 1.5)
+	_check(env.fog_density > quarter and env.fog_density < 0.9, "and keeps rising (%.3f)" % env.fog_density)
+	w.advance(1.5, Vector3.ZERO, 3.0)
+	_check(is_equal_approx(env.fog_density, 0.9), "and reaches the document's density once the fade is over")
+	w.clear()
+	_check(is_equal_approx(env.fog_density, 0.25), "and clearing still restores the map's own fog")
+	w.fade_in = 0.0
 
 
 # --- 9 ------------------------------------------------------------------------

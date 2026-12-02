@@ -48,6 +48,8 @@ There is exactly one `WorldEnvironment` in a world and it is the lighting's. Wea
 
 The map's own fog fields are snapshotted before weather writes and put back by `clear()` or by replacing the document, so weather is something a map has for a while, not a one-way edit. With no environment anywhere the fog waits (and says so in `describe()`); it never creates one.
 
+`fade_in` (seconds, default 0 = at once; API level 2) brings a new document in gradually: the fog's density rises from the map's own (the snapshot) to the document's, and the precipitation's `density_scale` rises in tenths, since each step rebuilds gs-fx's particles. A game whose weather changes mid-match sets it so rain and fog do not pop on in one frame.
+
 **Fog is not in the quality tier or the player settings.** It is the world's atmosphere and how far anyone can see, so a setting that turns it off is an advantage and a different match for that player. Quality OFF drops precipitation, flashes and bolts only.
 
 ## The flash
