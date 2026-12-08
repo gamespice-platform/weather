@@ -4,7 +4,20 @@ Everyday weather for Godot games: snow, rain, thunderstorms, wind and fog, descr
 
 A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn` is the headless test and `examples/weather_demo.tscn` shows it. A few games in [Zee's Games](https://zeesgames.com) put weather on their maps with it, on live servers built from GameSpice addons. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/weather/issues).
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Weather per map as a document: precipitation, fog, wind, thunder, ambience | Works |
+| Bad document refused, naming the key (`GSResult`) | Works |
+| Lightning and thunder signals for your sound, light and shake | Works |
+| Lightning without network traffic: clients share the seed and the match clock | Works |
+| Wind vector for foliage, flags and smoke | Works |
+| Precipitation drawing, volumes included | Works, needs GameSpice FX (optional) |
+| Fog written onto the world environment | Works, needs GameSpice Lighting (optional) |
+| Accessibility: `allow_flashes`, `flash_scale`, `min_thunder_interval` | Works |
+
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_weather/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-weather in *Project > Project Settings > Plugins*.
@@ -16,6 +29,11 @@ A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn`
 | [GameSpice Lighting](https://github.com/gamespice-platform/lighting) (API level 6 or newer) | Optional | Writes the fog onto the world's environment. |
 
 A dedicated server with neither still parses documents, runs the lightning schedule and emits the signals.
+
+```bash
+git clone https://github.com/gamespice-platform/weather
+cp -r weather/addons/gs_weather your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Use
 
