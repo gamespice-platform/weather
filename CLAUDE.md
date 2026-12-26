@@ -19,17 +19,21 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `core/gs_weather_doc.gd` | `GSWeatherDoc`: the document; `parse() -> GSResult` (unknown keys refused at every level), `to_dict()`, `precipitation_dict()`, `describe()` |
 | `core/gs_weather_schedule.gd` | `GSWeatherSchedule`: pure functions of (seed, time): `strike`, `strikes_between`, `thunders_between`, `flash_at`, `wind_at` |
 | `core/gs_weather_config.gd` | `GSWeatherConfig`: quality, density scale, `allow_flashes`, `flash_scale` (a `GSConfig`) |
+| `core/gs_weather_random.gd` | `GSWeatherRandom`: `roll(seed, kind, intensity)` answers a document (clear, rain, storm, snow, blizzard, fog, random), the same on every peer; `with_wind`, `snow_rate` |
+| `core/gs_snow_bake.gd`, `core/gs_wind_loop.gd` | the script twins (and the specification) of GameSpice Sim's `GSSimSnowBake` and `GSSimWindLoop`; `make()` answers whichever this build has |
+| `runtime/gs_snow_cover.gd` (+ `.gdshader`) | `GSSnowCover`: snow lying on a map's open, up-facing surfaces; `attach`, `set_rate`, `clear` |
+| `runtime/gs_wind_sound.gd` | `GSWindSound`: a synthesized wind that follows a speed; `set_speed`, `volume` |
 | `runtime/gs_weather.gd` | `GSWeather`: the node; `apply`, `setup`, `clear`, `advance`, `wind`, `describe`; signals `lightning`, `thunder`, `ambience_changed`, `ambience_inside_changed` |
 | `runtime/gs_weather_bolt.gd` | `GSWeatherBolt`: the bolt's polyline and ribbon mesh (pure geometry) |
 | `gs_weather_api.gd` | the API level (`GSAddonApi` rule) |
-| `examples/weather_selftest.tscn` | the suite |
-| `examples/weather_demo.tscn` | snow, rain with lightning, fog, and a held flash (`--mode`, `--shot`) |
+| `examples/weather_selftest.tscn`, `examples/snow_wind_selftest.tscn` | the suites: documents, schedule, fog and flash; random weather, snow cover and wind sound |
+| `examples/weather_demo.tscn` | snow, blizzard, snow cover, rain, storm, fog, and a held flash (`--mode`, `--shot`, `--depth`) |
 
 Paths except `examples/` are in `addons/gs_weather/`.
 
 ## Running and testing
 
-The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything)), then `timeout 120 godot --headless --path . res://examples/weather_selftest.tscn`. The suite counts sections and checks, and the checks that need an optional addon are counted only when it is installed (the same suite passes in a project that has neither: link only gs-core into a scratch project and run it). The last section is the armed one: it makes deliberately wrong claims and asserts the harness caught them. The suite cannot see whether anything looks right: after changing anything that draws, render the demo under xvfb (`--mode snow|rain|fog|flash --shot file.png`) and look.
+The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything)), then `timeout 120 godot --headless --path . res://examples/weather_selftest.tscn` and the same for `snow_wind_selftest.tscn`. The suites count sections and checks, and the checks that need an optional addon are counted only when it is installed (the same suite passes in a project that has neither: link only gs-core into a scratch project and run it). The last section is the armed one: it makes deliberately wrong claims and asserts the harness caught them. The suite cannot see whether anything looks right: after changing anything that draws, render the demo under xvfb (`--mode snow|rain|storm|blizzard|snowcover|fog|flash --shot file.png`) and look.
 
 ## Rules that bite
 
@@ -38,7 +42,8 @@ The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything))
 - **Fog is written onto the existing `Environment` through `GSLightRig.apply_fog`, never a second `WorldEnvironment`**, and the map's own fog is put back by `clear()`. [design](docs/design.md#fog-belongs-to-the-lighting)
 - **The shortest storm is 3 s per interval by default** (`GSWeatherConfig.min_thunder_interval`, overridable, 0 = no floor, lowering it logs a warning) and a strike sits in the middle half of its slot, so two are at least 1.5 s apart: the three-flashes-a-second guarantee lives in the document's range check and the schedule's placement, and a test counts it. [design](docs/design.md#the-flash-rate-is-guaranteed-by-construction)
 - **A flash changes the sky and ambient energy by a bump over a captured base and restores it exactly**; it never accumulates from frame to frame, and `allow_flashes`/`flash_scale` reach zero.
-- Call `advance()` yourself; nothing runs in `_process`.
+- Call `advance()` yourself; `GSWeather` has no `_process`. `GSSnowCover` and `GSWindSound` have one, on only while something changes (a bake, snow settling, a volume easing).
+- **Change `gs_snow_bake.gd` or `gs_wind_loop.gd` and its Rust twin (gs-sim `gs-sim-weather`) together**, in the same order of operations; the suite compares them when GameSpice Sim's library is linked. [design](docs/design.md#snow-that-lies)
 - A newly created node gets an auto name like `@WorldEnvironment@3`, so a `GSNodeRef` path to it needs `name` set first (the suite hit this).
 
 ## Open items

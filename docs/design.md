@@ -56,9 +56,33 @@ The map's own fog fields are snapshotted before weather writes and put back by `
 
 A flash adds `level * flash_sky` to `background_energy_multiplier` and `level * flash_ambient` to `ambient_light_energy` over a base captured when the flash begins, and writes the base back when it ends. It is a bump over a base rather than a multiplier of the current value, so a frame that runs twice cannot stack and a day cycle changing the base mid-flash is the only thing it fights (and a flash is under half a second). A visible bolt (a jagged ribbon from the cloud to the strike point, two branches, additive, no fog) is drawn at the HIGH tier on a machine that can render; its shape is deterministic in the seed and the slot, its facing is per client.
 
+## Random weather is a roll, not a state
+
+`GSWeatherRandom.roll(seed, kind, intensity)` draws a whole document by index from `GSRandomStream`, so a server sends a seed and a kind and every peer has the same weather. The wind (speed, bearing, gust) is always in it, and `with_wind` puts an operator's own values over the roll. Whether a match changes its weather, and when, is the game's.
+
+## Snow that lies
+
+A map is any converted BSP or scene, with its own materials, and nobody will author snow on it. So the snow is geometry of its own: `GSSnowCover.attach` reads the map's meshes, finds the triangles that face up and that the sky reaches, and draws copies of them a little above the map. Nothing of the map is written, so `clear()` is freeing the pieces.
+
+| Choice | Why |
+| --- | --- |
+| Copied triangles, not a `material_overlay` or `next_pass` | An overlay draws the whole map twice, walls and rooms included, and has to write on every map node; the copies are the open ground only, in chunks that cull |
+| A top-down height field for "can the sky see it" | One bake answers triangle by triangle at load and texel by texel in the shader, so a roof's shadow line is not a triangle edge |
+| An `R` float texture and one spatial shader | No depth or screen texture and no compute, so Compatibility (the web) draws the same thing |
+| Depth is one uniform | Building up costs one parameter write now and then, and nothing when it is full |
+| Slices of a few milliseconds | The bake is a map's whole triangle count; it runs beside the first seconds of play without a long frame |
+
+A node with the `gs_snow_skip` meta (`GSSnowCover.SKIP`) is left out. The height field is public (`height_texture`, `height_area`, `height_cell`) for anything else that needs to know what is under a roof.
+
+Both bakes (this and the wind loop) are native in GameSpice Sim (`GSSimSnowBake`, `GSSimWindLoop`) and the scripts here are the specification: 64 bit scalars in the same order, 32 bit storage, so the snow is the same to the bit. Without the library the script does the same work in the same slices and takes longer to finish.
+
+## The wind is synthesized
+
+A recorded loop repeats, and a repeated whistle is what makes wind annoying. `GSWindSound` makes 16 bit noise once, through gentle low-pass filters with the rumble taken out, and cross-fades its tail into its head. Speed moves volume and a little pitch, both eased; below a light breeze the player is stopped. No streaming generator is used: those underrun in single-threaded web builds.
+
 ## Nothing in `_process`
 
-As with GameSpice FX: the game calls `advance()`. The node has no `_process`, so a server that wants only the schedule calls it at its own rate and a client calls it from its camera code.
+As with GameSpice FX: the game calls `advance()`. The node has no `_process`, so a server that wants only the schedule calls it at its own rate and a client calls it from its camera code. `GSSnowCover` and `GSWindSound` are client nodes that do ease by themselves, and switch their `_process` off when nothing is changing.
 
 ## Adopting it in a game with its own weather
 

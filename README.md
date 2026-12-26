@@ -14,6 +14,9 @@ A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn`
 | Lightning without network traffic: clients share the seed and the match clock | Works |
 | Wind vector for foliage, flags and smoke | Works |
 | Precipitation drawing, volumes included | Works, needs GameSpice FX (optional) |
+| Seeded random weather: clear, rain, storm, snow, blizzard, fog | Works |
+| Snow that builds up on any map's open ground and roofs, not indoors | Works, in every renderer |
+| Soft synthesized wind sound that follows the wind speed | Works |
 | Fog written onto the world environment | Works, needs GameSpice Lighting (optional) |
 | Accessibility: `allow_flashes`, `flash_scale`, `min_thunder_interval` | Works |
 
@@ -27,6 +30,7 @@ A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn`
 | GameSpice Core | Required | Config and results. |
 | [GameSpice FX](https://github.com/gamespice-platform/fx) (API level 5 or newer) | Optional | Draws the precipitation, volumes included. |
 | [GameSpice Lighting](https://github.com/gamespice-platform/lighting) (API level 6 or newer) | Optional | Writes the fog onto the world's environment. |
+| [GameSpice Sim](https://github.com/gamespice-platform/sim) (API level 132 or newer) | Optional | Native code for the snow and wind bakes; scripts do the same work without it. |
 
 A dedicated server with neither still parses documents, runs the lightning schedule and emits the signals.
 
@@ -48,6 +52,23 @@ weather.ambience_changed.connect(func(ids): ...)        # {"loop": id, "wind": i
 # once a frame, with the camera and the clock every client shares:
 weather.advance(delta, camera.global_position, match_time_seconds)
 var wind: Vector3 = weather.wind()                      # for foliage, flags, smoke
+```
+
+Random weather, lying snow and wind sound:
+
+```gdscript
+var doc := GSWeatherRandom.roll(match_seed, &"random", 1.0)   # the same document on every peer
+weather.apply(doc)
+
+var snow := GSSnowCover.new()
+add_child(snow)
+snow.attach(map_root)                                         # once the map is in the tree
+snow.set_rate(GSWeatherRandom.snow_rate(doc))                 # above 0 it settles, below 0 it melts
+snow.clear()                                                  # the map is as it was
+
+var wind := GSWindSound.new()
+add_child(wind)
+wind.set_speed(weather.wind().length())                       # as often as you like; silent in light wind
 ```
 
 A document (every section optional, unknown keys refused, distances in metres):
@@ -80,7 +101,7 @@ To keep to the guidance of no more than three general flashes per second, by def
 
 ## Try it
 
-Run `examples/weather_demo.tscn` (add `-- --mode rain`; keys 1 to 4 switch snow, rain, fog and flash) to see it, and `examples/weather_selftest.tscn` headless with Godot for the tests.
+Run `examples/weather_demo.tscn` (add `-- --mode rain`; keys 1 to 7 switch the weather) to see it, and `examples/weather_selftest.tscn` and `examples/snow_wind_selftest.tscn` headless with Godot for the tests.
 
 ## Used by
 
