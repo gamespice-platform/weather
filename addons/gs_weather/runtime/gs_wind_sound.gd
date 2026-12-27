@@ -19,6 +19,10 @@ const SLICE_SCRIPT := 900
 const SLICE_NATIVE := 24000
 const SILENT := 0.0005
 
+## Off: nodes made from here on run the script frames (parity checks).
+static var native := true
+## The Rust frame step; null on a subclass (its overrides run), without the native library, or with [member native] off.
+var _native: Object = _make_native()
 ## 0 is off, 1 as designed.
 @export var volume: float = 1.0:
 	set(value):
@@ -78,7 +82,11 @@ func _wake() -> void:
 	set_process(is_inside_tree() and DisplayServer.get_name() != "headless" and (_speed > CALM or _heard > 0.0))
 
 
+# native-twin: GSSimWindSound.step
 func _process(delta: float) -> void:
+	if _native != null:
+		_native.call("step", self, delta)  # perf-lint: allow dynamic_call one call a frame into Rust
+		return
 	_heard += (_speed - _heard) * (1.0 - exp(-delta / maxf(follow, 0.01)))
 	if absf(_heard - _speed) < 0.01:
 		_heard = _speed
@@ -158,3 +166,10 @@ func _route() -> void:
 	var to := bus if AudioServer.get_bus_index(bus) >= 0 else &"Master"
 	_low.bus = to
 	_high.bus = to
+
+
+## Only the stock script gets one: a subclass may have its own idea of a frame.
+func _make_native() -> Object:
+	if native and GSWindLoop.native and get_script() == GSWindSound and ClassDB.class_exists(&"GSSimWindSound"):
+		return ClassDB.instantiate(&"GSSimWindSound")
+	return null

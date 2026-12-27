@@ -26,6 +26,12 @@ const NOISE_SIZE := 64
 
 enum _Phase { IDLE, WALK, READ, CHOOSE, GRAIN, HEIGHTS, MATERIAL, BUILD }
 
+## Off: nodes made from here on run the script frames (parity checks).
+static var native := true
+## True while the Rust step writes [member depth]: it does the showing and the waking itself.
+var _stepping := false
+## The Rust frame step; null on a subclass (its overrides run), without the native library, or with [member native] off.
+var _native: Object = _make_native()
 ## Seconds from bare to fully covered at rate 1.
 @export var fill_seconds: float = 180.0
 ## Milliseconds a frame the reading of a map may take.
@@ -39,6 +45,8 @@ enum _Phase { IDLE, WALK, READ, CHOOSE, GRAIN, HEIGHTS, MATERIAL, BUILD }
 var depth: float = 0.0:
 	set(value):
 		depth = clampf(value, 0.0, 1.0) if is_finite(value) else 0.0
+		if _stepping:
+			return
 		_show_depth()
 		_wake()
 ## The highest thing at every spot of the map, metres (one 32 bit float a cell), once baked.
@@ -137,7 +145,11 @@ func _is_changing() -> bool:
 	return (_rate > 0.0 and depth < 1.0) or (_rate < 0.0 and depth > 0.0)
 
 
+# native-twin: GSSimSnowCover.step
 func _process(delta: float) -> void:
+	if _native != null:
+		_native.call("step", self, delta, SHADER)  # perf-lint: allow dynamic_call one call a frame into Rust
+		return
 	if _is_changing():
 		depth += _rate * delta / maxf(fill_seconds, 0.001)
 	if _phase == _Phase.IDLE:
@@ -395,3 +407,10 @@ static func _make_grain() -> ImageTexture:
 	image.generate_mipmaps()
 	_grain = ImageTexture.create_from_image(image)
 	return _grain
+
+
+## Only the stock script gets one: a subclass may have its own idea of a frame.
+func _make_native() -> Object:
+	if native and GSSnowBake.native and get_script() == GSSnowCover and ClassDB.class_exists(&"GSSimSnowCover"):
+		return ClassDB.instantiate(&"GSSimSnowCover")
+	return null

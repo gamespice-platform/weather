@@ -64,6 +64,8 @@ signal ambience_changed(ids: Dictionary)
 ## volume: the moment to fade the ambience loop.
 signal ambience_inside_changed(inside: bool)
 
+## Off: nodes made from here on run the script frames (parity checks).
+static var native := true
 ## The world's [WorldEnvironment]. Empty finds the viewport's own environment.
 @export var environment_ref: GSNodeRef = null
 
@@ -78,6 +80,8 @@ signal ambience_inside_changed(inside: bool)
 ## 0 (the default) sets them at once.
 @export_range(0.0, 30.0, 0.1, "or_greater") var fade_in: float = 0.0
 
+## The Rust frame step; null on a subclass (its overrides run), without the native library, or with [member native] off.
+var _native: Object = _make_native()
 var doc: GSWeatherDoc = null
 
 var _fx: Node3D = null:
@@ -176,7 +180,11 @@ func clear() -> void:
 
 ## Once a frame. [param camera_pos] places the precipitation and the thunder's delay;
 ## [param match_time] is the shared clock in seconds (negative: use this node's own clock).
+# native-twin: GSSimWeather.advance
 func advance(delta: float, camera_pos: Vector3, match_time: float = -1.0) -> void:
+	if _native != null:
+		_native.call("advance", self, delta, camera_pos, match_time)  # perf-lint: allow dynamic_call one call a frame into Rust
+		return
 	if doc == null:
 		return
 	if match_time >= 0.0:
@@ -443,3 +451,10 @@ func _teardown() -> void:
 	_fog_dirty = false
 	_env_warned = false
 	_env = null
+
+
+## Only the stock script gets one: a subclass may have its own idea of a frame.
+func _make_native() -> Object:
+	if native and get_script() == GSWeather and ClassDB.class_exists(&"GSSimWeather"):
+		return ClassDB.instantiate(&"GSSimWeather")
+	return null
