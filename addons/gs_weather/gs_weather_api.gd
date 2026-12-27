@@ -9,5 +9,6 @@ extends RefCounted
 # 1: GSWeatherDoc, GSWeatherSchedule, GSWeatherConfig and the GSWeather node.
 # 2: GSWeather.fade_in.
 # 3: GSWeatherRandom, GSSnowCover and GSWindSound.
-const LEVEL := 3
+# 4: GSWeatherClimate, and the &"map" kind with its climate argument.
+const LEVEL := 4
 const OLDEST := 1
