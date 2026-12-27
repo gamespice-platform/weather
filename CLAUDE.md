@@ -20,6 +20,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `core/gs_weather_schedule.gd` | `GSWeatherSchedule`: pure functions of (seed, time): `strike`, `strikes_between`, `thunders_between`, `flash_at`, `wind_at` |
 | `core/gs_weather_config.gd` | `GSWeatherConfig`: quality, density scale, `allow_flashes`, `flash_scale` (a `GSConfig`) |
 | `core/gs_weather_random.gd` | `GSWeatherRandom`: `roll(seed, kind, intensity)` answers a document (clear, rain, storm, snow, blizzard, fog, random), the same on every peer; `with_wind`, `snow_rate` |
+| `core/gs_weather_climate.gd` | `GSWeatherClimate`: `detect(manifest, map_name, world)` answers a map's climate (`environment.climate` first), `resolve(seed, climate)` the &"map" weather. The same rules as gs-map-convert's `gsbsp/climate.py` |
 | `core/gs_snow_bake.gd`, `core/gs_wind_loop.gd` | the script twins (and the specification) of GameSpice Sim's `GSSimSnowBake` and `GSSimWindLoop`; `make()` answers whichever this build has |
 | `runtime/gs_snow_cover.gd` (+ `.gdshader`) | `GSSnowCover`: snow lying on a map's open, up-facing surfaces; `attach`, `set_rate`, `clear` |
 | `runtime/gs_wind_sound.gd` | `GSWindSound`: a synthesized wind that follows a speed; `set_speed`, `volume` |

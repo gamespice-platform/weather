@@ -10,5 +10,6 @@ extends RefCounted
 # 2: GSWeather.fade_in.
 # 3: GSWeatherRandom, GSSnowCover and GSWindSound.
 # 4: GSWeather.set_time_of_day and rebind_sky, and the overcast sky.
+# 4: GSWeatherClimate, and the &"map" kind with its climate argument.
 const LEVEL := 4
 const OLDEST := 1
