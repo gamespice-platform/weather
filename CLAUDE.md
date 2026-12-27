@@ -26,6 +26,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `runtime/gs_weather.gd` | `GSWeather`: the node; `apply`, `setup`, `clear`, `advance`, `wind`, `describe`; signals `lightning`, `thunder`, `ambience_changed`, `ambience_inside_changed` |
 | `runtime/gs_weather_bolt.gd` | `GSWeatherBolt`: the bolt's polyline and ribbon mesh (pure geometry) |
 | `gs_weather_api.gd` | the API level (`GSAddonApi` rule) |
+| `runtime/gs_mood_sky.gdshader`, `set_time_of_day` | the overcast sky, day/night and level brightness; the lights are driven by GameSpice Sim's `GSSimSkyLight` (nothing changes without it). A level shader joins in with the uniforms `gs_sky_flat`, `gs_sky_mul`, `gs_sky_lamps`. Suite: `examples/sky_selftest.tscn` (needs GameSpice Sim) |
 | `examples/weather_selftest.tscn`, `examples/snow_wind_selftest.tscn` | the suites: documents, schedule, fog and flash; random weather, snow cover and wind sound |
 | `examples/weather_demo.tscn` | snow, blizzard, snow cover, rain, storm, fog, and a held flash (`--mode`, `--shot`, `--depth`) |
 

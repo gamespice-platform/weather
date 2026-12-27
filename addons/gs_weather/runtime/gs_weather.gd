@@ -104,6 +104,10 @@ var _fog_saved: Dictionary = {}
 var _env_warned: bool = false
 var _ref_warned: bool = false
 
+var _sky: Node = null
+var _sky_hour: float = -1.0
+var _sky_cycle: float = 0.0
+var _sky_level: float = 1.0
 var _flashing: bool = false
 var _flash_base_bg: float = 0.0
 var _flash_base_amb: float = 0.0
@@ -168,6 +172,7 @@ func setup(d: GSWeatherDoc) -> void:
 		_build_fx()
 	GSLog.info(CHANNEL, "weather set", {"doc": d.describe(), "fx": _fx != null, "fog_via": "gs-lighting" if lighting_available() else "plain"})
 	ambience_changed.emit({"loop": d.ambience_loop, "wind": d.ambience_wind} if d.has_ambience else {})
+	_drive_sky.call_deferred()
 
 
 ## Removes the weather: precipitation gone, the world's own fog and light put back.
@@ -176,6 +181,48 @@ func clear() -> void:
 	doc = null
 	_wind = Vector3.ZERO
 	ambience_changed.emit({})
+	_drive_sky.call_deferred()
+
+
+## The time of day ([param hour] 0 to 24, below zero the map's own light), the real seconds a full day takes (0 stands
+## still) and the brightness of the whole level (1 the map's own). Needs GameSpice Sim, as the overcast sky does.
+# hot-script: rules a settings change, passed on to GSSimSkyLight
+func set_time_of_day(hour: float, cycle_sec: float = 0.0, level: float = 1.0) -> void:
+	_sky_hour = hour
+	_sky_cycle = cycle_sec
+	_sky_level = level
+	_drive_sky.call_deferred()  # perf-lint: allow dynamic_call on a settings change only
+
+
+## Looks for the level's lights and surfaces again: call after the level was replaced.
+func rebind_sky() -> void:
+	_drive_sky.call_deferred()
+
+
+# Cloud, and how much of a storm, for what is falling and hanging in the air. Runs on a weather
+# or settings change, never each frame: the light itself is GSSimSkyLight's.
+# native-twin: GSSimSkyLight.bind_level
+func _drive_sky() -> void:
+	if not is_inside_tree():
+		return
+	var overcast := 0.0
+	var storm := 0.0
+	if doc != null and doc.has_precipitation:
+		overcast = 0.75 + 0.25 * clampf(doc.precip_density, 0.0, 1.0)
+		storm = 1.0 if doc.has_thunder else 0.0
+	elif doc != null and doc.has_fog:
+		overcast = 0.8 * clampf(doc.fog_max_density, 0.0, 1.0)
+	var first := _sky == null
+	if first:
+		if (overcast <= 0.0 and _sky_hour < 0.0 and is_equal_approx(_sky_level, 1.0)) or not ClassDB.class_exists(&"GSSimSkyLight"):
+			return
+		_sky = ClassDB.instantiate(&"GSSimSkyLight")
+		add_child(_sky)
+	var mood := ShaderMaterial.new()
+	mood.shader = preload("gs_mood_sky.gdshader")
+	_sky.call("bind_level", get_tree().root, mood, self)  # perf-lint: allow all on a weather or settings change only
+	_sky.call("set_weather", overcast, storm, first)  # perf-lint: allow dynamic_call on a weather or settings change only
+	_sky.call("set_time", _sky_hour, _sky_cycle, _sky_level)  # perf-lint: allow dynamic_call on a weather or settings change only
 
 
 ## Once a frame. [param camera_pos] places the precipitation and the thunder's delay;
@@ -301,6 +348,8 @@ func _find_env() -> Environment:
 
 
 func _apply_fog() -> void:
+	if _sky != null:
+		_sky.call("restore")
 	if not _fog_dirty:
 		return
 	var env := _find_env()
@@ -438,6 +487,8 @@ func _draw_bolt(slot: int, camera_pos: Vector3, level: float) -> void:
 
 func _teardown() -> void:
 	_end_flash()
+	if _sky != null:
+		_sky.call("restore")
 	if _bolt != null:
 		_bolt.queue_free()
 		_bolt = null

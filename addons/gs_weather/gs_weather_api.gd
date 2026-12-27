@@ -9,5 +9,6 @@ extends RefCounted
 # 1: GSWeatherDoc, GSWeatherSchedule, GSWeatherConfig and the GSWeather node.
 # 2: GSWeather.fade_in.
 # 3: GSWeatherRandom, GSSnowCover and GSWindSound.
-const LEVEL := 3
+# 4: GSWeather.set_time_of_day and rebind_sky, and the overcast sky.
+const LEVEL := 4
 const OLDEST := 1
