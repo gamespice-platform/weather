@@ -1,7 +1,7 @@
 extends Node
 
 ## Random weather, the snow that lies on a map and the sound of the wind, with no renderer (the demo shows the look).
-## The two bakes must agree in script and in GameSpice Sim's library; without it both are the script, and the lines say so.
+## The bakes and the loop are GameSpice Sim's (Rust); the suite needs its library linked.
 ## [codeblock] godot --headless --path . res://examples/snow_wind_selftest.tscn [/codeblock]
 
 const SECTIONS := 5
@@ -91,32 +91,29 @@ func _slab(under: Node3D, size: Vector3, at: Vector3) -> MeshInstance3D:
 
 func _test_snow_bake() -> void:
 	_section("Snow lands on what faces the sky")
-	var script := _bake_box(false)
+	var snow := _bake_box()
 	var tops := 0
 	var covered := 0
-	for i in script.chunk_count():
-		for p: Vector3 in script.chunk_vertices(i):
+	for i in snow.chunk_count():
+		for p: Vector3 in snow.chunk_vertices(i):
 			tops += 1
 			if p.y < 1.0 and maxf(absf(p.x), absf(p.z)) < 1.9:
 				covered += 1
 	_check(tops > 0, "an open floor and a roof take snow (%d corners)" % tops)
 	_check(covered == 0, "the floor under the roof takes none")
-	var heights: PackedFloat32Array = script.heights()
+	var heights: PackedFloat32Array = snow.heights()
 	_check(is_equal_approx(heights[20 * 40 + 20], 3.0), "the field holds the roof over the middle")
 	_check(is_equal_approx(heights[2 * 40 + 2], 0.0) and heights.size() == 1600, "and the floor at the corner")
-	# Without GameSpice Sim both are the script, and the check proves only that a bake repeats.
-	var other := _bake_box(true)
-	var same: bool = other.heights() == heights and other.chunk_count() == script.chunk_count()
-	for i in script.chunk_count():
-		same = same and other.chunk_vertices(i) == script.chunk_vertices(i) and other.chunk_normals(i) == script.chunk_normals(i)
-	_check(same, "the %s bake gives the same bits" % ("script" if other is GSSnowBake else "native"))
+	var other := _bake_box()
+	var same: bool = other.heights() == heights and other.chunk_count() == snow.chunk_count()
+	for i in snow.chunk_count():
+		same = same and other.chunk_vertices(i) == snow.chunk_vertices(i) and other.chunk_normals(i) == snow.chunk_normals(i)
+	_check(same, "a second bake gives the same bits")
 
 
 ## The floor and roof of [method _snow_map], turned and mirrored in part, straight into a bake a few cells at a time.
-func _bake_box(with_native: bool) -> RefCounted:
-	GSSnowBake.native = with_native
-	var bake := GSSnowBake.make()
-	GSSnowBake.native = true
+func _bake_box() -> RefCounted:
+	var bake: RefCounted = ClassDB.instantiate(&"GSSimSnowBake")
 	bake.begin(-10.0, -10.0, 40, 40, 0.5, 0.5, 0.4, 8.0)
 	var floor_box := BoxMesh.new()
 	floor_box.size = Vector3(20, 0.0, 20)
@@ -184,7 +181,7 @@ func _test_wind_sound() -> void:
 	sound.set_speed(20.0)
 	_check(not sound.is_processing() and not sound.is_sounding(), "a headless host makes no sound and spends nothing")
 	sound.free()
-	var loop := _wind_loop(false)
+	var loop := _wind_loop()
 	var rms := 0.0
 	var peak := 0
 	var step := 0
@@ -196,21 +193,15 @@ func _test_wind_sound() -> void:
 		peak = maxi(peak, absi(v))
 		step = maxi(step, absi(v - loop.decode_s16(((i + 1) % count) * 2)))
 	rms = sqrt(rms / count) / 32767.0
-	_check(absf(rms - GSWindLoop.RMS) < 0.002, "the loop is as loud as it says (%.3f)" % rms)
+	_check(absf(rms - 0.12) < 0.002, "the loop is as loud as it says (%.3f)" % rms)
 	_check(peak < 32767, "and never clips (peak %d)" % peak)
 	var seam := absi(loop.decode_s16(0) - loop.decode_s16((count - 1) * 2))
 	_check(seam <= step and step < 6000, "the seam steps no more than the wind itself (%d of %d)" % [seam, step])
-	var other := _wind_loop(true)
-	var worst := 0
-	for i in count:
-		worst = maxi(worst, absi(other.decode_s16(i * 2) - loop.decode_s16(i * 2)))
-	_check(other.size() == loop.size() and worst <= 1, "the %s loop is the same (%d apart)" % ["native" if ClassDB.class_exists(GSWindLoop.NATIVE_CLASS) else "script", worst])
+	_check(_wind_loop() == loop, "a second loop is the same")
 
 
-func _wind_loop(with_native: bool) -> PackedByteArray:
-	GSWindLoop.native = with_native
-	var bake := GSWindLoop.make()
-	GSWindLoop.native = true
+func _wind_loop() -> PackedByteArray:
+	var bake: RefCounted = ClassDB.instantiate(&"GSSimWindLoop")
 	bake.begin(22050.0, 44100, 11025, 0x51ed270b)
 	while not bake.step(1777):
 		pass

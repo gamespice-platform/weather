@@ -21,7 +21,6 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `core/gs_weather_config.gd` | `GSWeatherConfig`: quality, density scale, `allow_flashes`, `flash_scale` (a `GSConfig`) |
 | `core/gs_weather_random.gd` | `GSWeatherRandom`: `roll(seed, kind, intensity)` answers a document (clear, rain, storm, snow, blizzard, fog, random), the same on every peer; `with_wind`, `snow_rate` |
 | `core/gs_weather_climate.gd` | `GSWeatherClimate`: `detect(manifest, map_name, world)` answers a map's climate (`environment.climate` first), `resolve(seed, climate)` the &"map" weather. The same rules as gs-map-convert's `gsbsp/climate.py` |
-| `core/gs_snow_bake.gd`, `core/gs_wind_loop.gd` | the script twins (and the specification) of GameSpice Sim's `GSSimSnowBake` and `GSSimWindLoop`; `make()` answers whichever this build has |
 | `runtime/gs_snow_cover.gd` (+ `.gdshader`) | `GSSnowCover`: snow lying on a map's open, up-facing surfaces; `attach`, `set_rate`, `clear` |
 | `runtime/gs_wind_sound.gd` | `GSWindSound`: a synthesized wind that follows a speed; `set_speed`, `volume` |
 | `runtime/gs_weather.gd` | `GSWeather`: the node; `apply`, `setup`, `clear`, `advance`, `wind`, `describe`; signals `lightning`, `thunder`, `ambience_changed`, `ambience_inside_changed` |
@@ -45,7 +44,7 @@ The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything))
 - **The shortest storm is 3 s per interval by default** (`GSWeatherConfig.min_thunder_interval`, overridable, 0 = no floor, lowering it logs a warning) and a strike sits in the middle half of its slot, so two are at least 1.5 s apart: the three-flashes-a-second guarantee lives in the document's range check and the schedule's placement, and a test counts it. [design](docs/design.md#the-flash-rate-is-guaranteed-by-construction)
 - **A flash changes the sky and ambient energy by a bump over a captured base and restores it exactly**; it never accumulates from frame to frame, and `allow_flashes`/`flash_scale` reach zero.
 - Call `advance()` yourself; `GSWeather` has no `_process`. `GSSnowCover` and `GSWindSound` have one, on only while something changes (a bake, snow settling, a volume easing).
-- **Change `gs_snow_bake.gd` or `gs_wind_loop.gd` and its Rust twin (gs-sim `gs-sim-weather`) together**, in the same order of operations; the suite compares them when GameSpice Sim's library is linked. [design](docs/design.md#snow-that-lies)
+- **The frame work is Rust only** (`GSSimWeather`, `GSSimSnowCover`, `GSSimWindSound`, and the kernels `GSSimSnowBake` and `GSSimWindLoop`, all in GameSpice Sim). The scripts here hold state, settings and the calls that run once; without the library the nodes stay still. [design](docs/design.md#snow-that-lies)
 - A newly created node gets an auto name like `@WorldEnvironment@3`, so a `GSNodeRef` path to it needs `name` set first (the suite hit this).
 
 ## Open items
