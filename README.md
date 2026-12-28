@@ -95,7 +95,7 @@ Rain, storm, snow and fog documents draw a cloudy sky: the sun and its shadows f
 | `sv_time_cycle_sec` | 0 | Real seconds for 24 hours; 0 stands still |
 | `sv_light_level` | 1 | The whole level's brightness, 0.1 to 2 |
 
-The server calls `rules.bind_cvars(add_cvar, flags)`, a client `rules.follow_cvars(link)` and `rules.drive(weather, seconds)`. The drawing is Rust (`GSSimSkyLight`, gs-sim API 222); an older gs-sim draws the map's own light.
+The server calls `rules.bind_cvars(add_cvar, flags)`, a client `rules.follow_cvars(link)` and `rules.drive(weather, seconds)`. The drawing is Rust (`GSSimSkyLight`, gs-sim API 229); an older gs-sim draws the map's own light.
 
 ## Lightning without network traffic
 
