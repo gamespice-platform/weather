@@ -41,7 +41,8 @@ const NAME_WORDS: Array = [
 	["^rain", RAINY, 3], ["^storm", RAINY, 3],
 	["indoor", INDOOR, 3], ["underground", INDOOR, 3], ["bunker", INDOOR, 2], ["bedroom", INDOOR, 3], ["garage", INDOOR, 2],
 ]
-const PROP_WORDS: Array = [["palm", TROPICAL, 2], ["cactus", ARID, 2], ["snow", SNOWY, 2], ["de_dust", ARID, 1]]
+## A prop is one point, never enough alone: a cactus in a pot stands in a bank lobby as well as in a desert.
+const PROP_WORDS: Array = [["palm", TROPICAL, 1], ["cactus", ARID, 1], ["snow", SNOWY, 1], ["de_dust", ARID, 1]]
 ## Which climate wins a tie, strongest first.
 const ORDER: Array[StringName] = [SNOWY, ARID, TROPICAL, RAINY, COASTAL, INDOOR]
 ## The points a climate needs before a map stops being temperate.

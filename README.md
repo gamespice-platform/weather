@@ -85,6 +85,18 @@ A document (every section optional, unknown keys refused, distances in metres):
 }
 ```
 
+## Overcast sky, time of day and darkness
+
+Rain, storm, snow and fog documents draw a cloudy sky: the sun and its shadows fade out, baked sun shadows flatten, and `clear()` puts the map's own light back. `set_time_of_day(hour, cycle_sec, level)` turns the same light into dawn, dusk or night. `GSSkyRules` gives a game the server cvars for it:
+
+| Cvar | Default | Meaning |
+| --- | --- | --- |
+| `sv_time_of_day` | `map` | `map`, `dawn`, `day`, `dusk`, `night` or an hour 0 to 24 |
+| `sv_time_cycle_sec` | 0 | Real seconds for 24 hours; 0 stands still |
+| `sv_light_level` | 1 | The whole level's brightness, 0.1 to 2 |
+
+The server calls `rules.bind_cvars(add_cvar, flags)`, a client `rules.follow_cvars(link)` and `rules.drive(weather, seconds)`. The drawing is Rust (`GSSimSkyLight`, gs-sim API 222); an older gs-sim draws the map's own light.
+
 ## Lightning without network traffic
 
 Strikes are a pure function of the document's seed and the shared match time you pass to `advance()`. Every client agrees on when and where, a late joiner sees the same storm, and a replay can seek. Thunder arrives later by distance, per listener. See [docs/design.md](docs/design.md#lightning-in-sync-without-networking).

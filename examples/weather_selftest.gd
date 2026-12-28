@@ -15,9 +15,9 @@ extends Node
 ## godot --headless --path . res://examples/weather_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 12
+const SECTIONS := 13
 ## Checks that always run.
-const CHECKS_BASE := 145
+const CHECKS_BASE := 154
 ## Extra checks when GameSpice FX is installed, and when GameSpice Lighting is.
 const CHECKS_FX := 4
 const CHECKS_LIGHTING := 2
@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_flash_on_environment()
 	_test_armed()
 	_test_climate()
+	_test_sky_rules()
 
 	var expected := CHECKS_BASE
 	if GSWeather.fx_available():
@@ -85,6 +86,9 @@ func _test_climate() -> void:
 	_check(GSWeatherClimate.detect({"id": "zm_antarctic_hospital", "boxes": []}) == &"snowy", "the map's name is read")
 	_check(GSWeatherClimate.detect({}, "zm_officeattack") == &"temperate", "no sign at all is temperate, and \"office\" is not ice")
 	_check(GSWeatherClimate.detect({"boxes": [{"mat": "sand", "size": [40, 1, 40]}, {"mat": "concrete", "size": [4, 9, 4]}]}, "x") == &"arid", "a floor of sand is arid")
+	var cactus := {"props": [{"model": "models/props_foliage/cactus01.mdl"}]}
+	_check(GSWeatherClimate.detect(cactus, "ctf_bank_job") == &"temperate", "a cactus in a pot decides nothing by itself")
+	_check(GSWeatherClimate.detect(cactus.merged({"lighting": {"fog": {"colour": [0.8, 0.6, 0.4]}}}), "cp_x") == &"arid", "a cactus in a sandy haze is a desert")
 	var seen := {}
 	var same := true
 	var allowed := true
@@ -104,6 +108,21 @@ func _test_climate() -> void:
 
 
 # --- fixtures -----------------------------------------------------------------
+
+func _test_sky_rules() -> void:
+	_section("time of day and brightness rules")
+	_check(GSSkyRules.hour_of("map") < 0.0 and GSSkyRules.hour_of(" Night ") == 0.0 and GSSkyRules.hour_of("17.5") == 17.5, "words and hours are read")
+	_check(is_nan(GSSkyRules.hour_of("noonish")) and is_nan(GSSkyRules.hour_of("25")) and is_nan(GSSkyRules.hour_of("-3")), "anything else is none")
+	var rules := GSSkyRules.new()
+	var changes: Array[int] = [0]
+	var _c := rules.changed.connect(func() -> void: changes[0] += 1)
+	_check(rules.hour_at(500.0) < 0.0, "the default is the map's own light at any time")
+	_check(rules.set_cvar("sv_time_of_day", "dusk") and rules.set_cvar("sv_time_cycle_sec", "240") and is_equal_approx(rules.hour_at(60.0), 23.5),
+		"a cycle runs on from the hour (%.2f)" % rules.hour_at(60.0))
+	_check(is_equal_approx(rules.hour_at(60.0), rules.hour_at(300.0)), "and comes round")
+	_check(rules.set_cvar("sv_light_level", "0") and rules.light_level.to_float() == GSSkyRules.LIGHT_MIN and not rules.set_cvar("sv_light_level", "nan"), "brightness is clamped, never black or not a number")
+	_check(not rules.set_cvar("sv_time_of_day", "x") and rules.time_of_day == "dusk" and changes[0] == 3, "a refused value changes nothing (%d)" % changes[0])
+
 
 func _storm(extra: Dictionary = {}) -> Dictionary:
 	var d := {
