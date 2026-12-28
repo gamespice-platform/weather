@@ -74,6 +74,8 @@ A map is any converted BSP or scene, with its own materials, and nobody will aut
 
 A node with the `gs_snow_skip` meta (`GSSnowCover.SKIP`) is left out. The height field is public (`height_texture`, `height_area`, `height_cell`) for anything else that needs to know what is under a roof.
 
+Puddles are the same pick in another look: set `cover_shader` to `gs_puddle_cover.gdshader` before `attach()` and `depth` to how much water there is (level 5). The shader places the water by the noise of gs-sim's `GSSimPuddles` (slow and splash), so the two change together.
+
 Both bakes (this and the wind loop) and every frame step are in GameSpice Sim (`GSSimSnowBake`, `GSSimWindLoop`, `GSSimSnowCover`, `GSSimWindSound`, `GSSimWeather`): 64 bit scalars, 32 bit storage, the same bits on every machine. There is no script version; without the library no snow or wind sound is made.
 
 ## The wind is synthesized

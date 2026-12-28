@@ -12,6 +12,10 @@ signal baked
 const SKIP := &"gs_snow_skip"
 const SHADER := preload("gs_snow_cover.gdshader")
 
+## The look of what lies on the triangles. Set before attach(); a game may lay something else by the same pick (puddles:
+## gs_puddle_cover.gdshader, with [member depth] as how much water there is).
+var cover_shader: Shader = SHADER
+
 enum _Phase { IDLE, WALK, READ, CHOOSE, GRAIN, HEIGHTS, MATERIAL, BUILD }
 
 
@@ -133,7 +137,7 @@ func _is_changing() -> bool:
 # native-twin: GSSimSnowCover.step
 func _process(delta: float) -> void:
 	if _native != null:
-		_native.call("step", self, delta, SHADER)  # perf-lint: allow dynamic_call one call a frame into Rust
+		_native.call("step", self, delta, cover_shader)  # perf-lint: allow dynamic_call one call a frame into Rust
 
 
 ## Tells the graphics card the depth when it has changed enough to see.
