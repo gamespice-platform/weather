@@ -74,7 +74,7 @@ A map is any converted BSP or scene, with its own materials, and nobody will aut
 
 A node with the `gs_snow_skip` meta (`GSSnowCover.SKIP`) is left out. The height field is public (`height_texture`, `height_area`, `height_cell`) for anything else that needs to know what is under a roof.
 
-Both bakes (this and the wind loop) are native in GameSpice Sim (`GSSimSnowBake`, `GSSimWindLoop`) and the scripts here are the specification: 64 bit scalars in the same order, 32 bit storage, so the snow is the same to the bit. Without the library the script does the same work in the same slices and takes longer to finish.
+Both bakes (this and the wind loop) and every frame step are in GameSpice Sim (`GSSimSnowBake`, `GSSimWindLoop`, `GSSimSnowCover`, `GSSimWindSound`, `GSSimWeather`): 64 bit scalars, 32 bit storage, the same bits on every machine. There is no script version; without the library no snow or wind sound is made.
 
 ## The wind is synthesized
 

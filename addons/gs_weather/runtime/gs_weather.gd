@@ -64,8 +64,7 @@ signal ambience_changed(ids: Dictionary)
 ## volume: the moment to fade the ambience loop.
 signal ambience_inside_changed(inside: bool)
 
-## Off: nodes made from here on run the script frames (parity checks).
-static var native := true
+
 ## The world's [WorldEnvironment]. Empty finds the viewport's own environment.
 @export var environment_ref: GSNodeRef = null
 
@@ -80,8 +79,8 @@ static var native := true
 ## 0 (the default) sets them at once.
 @export_range(0.0, 30.0, 0.1, "or_greater") var fade_in: float = 0.0
 
-## The Rust frame step; null on a subclass (its overrides run), without the native library, or with [member native] off.
-var _native: Object = _make_native()
+## The Rust frame step, the only one there is; null only where GameSpice Sim is not in the build, and then nothing here moves.
+var _native: Object = ClassDB.instantiate(&"GSSimWeather") if ClassDB.class_exists(&"GSSimWeather") else null
 var doc: GSWeatherDoc = null
 
 var _fx: Node3D = null:
@@ -184,22 +183,6 @@ func clear() -> void:
 func advance(delta: float, camera_pos: Vector3, match_time: float = -1.0) -> void:
 	if _native != null:
 		_native.call("advance", self, delta, camera_pos, match_time)  # perf-lint: allow dynamic_call one call a frame into Rust
-		return
-	if doc == null:
-		return
-	if match_time >= 0.0:
-		_time = match_time
-	else:
-		_clock += delta
-		_time = _clock
-	_wind = GSWeatherSchedule.wind_at(doc, _time)
-	if _ramp < 1.0:
-		_ramp = minf(1.0, _ramp + delta / fade_in) if fade_in > 0.0 else 1.0
-		_fog_dirty = _fog_dirty or doc.has_fog
-	_sync_fx(delta, camera_pos)
-	_apply_fog()
-	_events(camera_pos)
-	_update_flash(camera_pos)
 
 
 ## [method advance] with the camera from [member camera_ref].
@@ -267,24 +250,6 @@ func _build_fx() -> void:
 		_fx.connect("audible_changed", func(_sound: StringName, inside: bool) -> void: ambience_inside_changed.emit(inside))
 
 
-func _sync_fx(delta: float, camera_pos: Vector3) -> void:
-	if _fx == null:
-		return
-	# GameSpice FX marks itself dirty on every set, so only touch it when something changed.
-	if config.quality != _fx_quality:
-		_fx_quality = config.quality
-		_fx.set("quality", config.quality)  # perf-lint: allow dynamic_call only when the setting changed
-	# A fade steps in tenths: each step rebuilds gs-fx's flakes, so not every frame.
-	var density := config.density_scale * ceilf(_ramp * 10.0) / 10.0
-	if not is_equal_approx(density, _fx_density):
-		_fx_density = density
-		_fx.set("density_scale", density)  # perf-lint: allow dynamic_call only when the setting or the fade's tenth changed
-	# gs-fx is optional and has no class_name here, so it is driven by name.
-	if _fx_has_gust:
-		_fx.call("set_gust", gust())  # perf-lint: allow dynamic_call optional addon without class_name
-	_fx.call("advance", delta, camera_pos)  # perf-lint: allow dynamic_call optional addon without class_name
-
-
 func _find_env() -> Environment:
 	if not is_inside_tree():
 		return null
@@ -347,56 +312,6 @@ static func _snapshot_fog(env: Environment) -> Dictionary:
 	}
 
 
-func _events(camera_pos: Vector3) -> void:
-	var t := _time
-	if _have_t and t > _last_t and t - _last_t <= MAX_STEP:
-		_emit_strikes(_last_t, t, camera_pos)
-	_last_t = t
-	_have_t = true
-
-
-# Split from _events so the per-frame path stays a time compare: the lists are only built
-# when a doc has thunder, and they hold a strike only on the frame it happens.
-func _emit_strikes(t0: float, t: float, camera_pos: Vector3) -> void:
-	if not doc.has_thunder:
-		return
-	for st: Dictionary in GSWeatherSchedule.strikes_between(doc, t0, t):
-		lightning.emit(st, GSWeatherSchedule.flash_envelope(doc, st, t))  # perf-lint: allow emit_in_loop one event per strike
-	for th: Dictionary in GSWeatherSchedule.thunders_between(doc, camera_pos, t0, t):
-		var metres: float = th["listener_distance"]
-		thunder.emit(th["sound"], th, metres, GSWeatherSchedule.distance_dim(doc, metres))  # perf-lint: allow emit_in_loop one event per thunder
-
-
-func _flash_allowed() -> bool:
-	return config.quality > 0 and config.allow_flashes and config.flash_scale > 0.0
-
-
-func _update_flash(camera_pos: Vector3) -> void:
-	if not doc.has_thunder:
-		_end_flash()
-		return
-	var env := _env if _env != null else _find_env()
-	if env == null or not _flash_allowed():
-		_end_flash()
-		return
-	_env = env
-	var slot := GSWeatherSchedule.brightest_slot(doc, _time, camera_pos)
-	var level := 0.0
-	if slot >= 0:
-		level = GSWeatherSchedule.slot_level(doc, slot, _time, camera_pos) * config.flash_scale
-	_flash_level = level
-	if level <= 0.0:
-		_end_flash()
-		return
-	if not _flashing:
-		_flashing = true
-		_flash_base_bg = env.background_energy_multiplier
-		_flash_base_amb = env.ambient_light_energy
-	env.background_energy_multiplier = _flash_base_bg + level * doc.flash_sky
-	env.ambient_light_energy = _flash_base_amb + level * doc.flash_ambient
-	_draw_bolt(slot, camera_pos, level)
-
-
 func _end_flash() -> void:
 	_flash_level = 0.0
 	if _flashing and _env != null:
@@ -451,10 +366,3 @@ func _teardown() -> void:
 	_fog_dirty = false
 	_env_warned = false
 	_env = null
-
-
-## Only the stock script gets one: a subclass may have its own idea of a frame.
-func _make_native() -> Object:
-	if native and get_script() == GSWeather and ClassDB.class_exists(&"GSSimWeather"):
-		return ClassDB.instantiate(&"GSSimWeather")
-	return null
