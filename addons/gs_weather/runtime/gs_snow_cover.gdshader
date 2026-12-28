@@ -64,7 +64,7 @@ void fragment() {
 	float glint = 0.0;
 	if (detail > 0.0) {
 		float far = distance(spot, CAMERA_POSITION_WORLD);
-		// About half a metre, ten and one centimetre a lump.
+		// About a metre, twenty and two and a half centimetres a lump.
 		vec2 drift_uv = spot.xz * vec2(0.011, 0.019) + 0.19;
 		vec2 clump_uv = spot.xz * 0.071 + 0.71;
 		vec2 grit_uv = spot.xz * 0.61 + 0.43;
