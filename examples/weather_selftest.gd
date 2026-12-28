@@ -15,9 +15,9 @@ extends Node
 ## godot --headless --path . res://examples/weather_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 11
+const SECTIONS := 13
 ## Checks that always run.
-const CHECKS_BASE := 128
+const CHECKS_BASE := 154
 ## Extra checks when GameSpice FX is installed, and when GameSpice Lighting is.
 const CHECKS_FX := 4
 const CHECKS_LIGHTING := 2
@@ -51,6 +51,8 @@ func _run() -> void:
 	_test_fog()
 	_test_flash_on_environment()
 	_test_armed()
+	_test_climate()
+	_test_sky_rules()
 
 	var expected := CHECKS_BASE
 	if GSWeather.fx_available():
@@ -70,7 +72,57 @@ func _run() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
+func _test_climate() -> void:
+	_section("The map's climate and the weather it has")
+	var drawn := {"surfaces": [{"material": "nature/snowfloor001a", "index_count": 30}, {"material": "buildings/office", "index_count": 70}]}
+	_check(GSWeatherClimate.detect(drawn, "industrial") == &"snowy", "a third of the ground in snow is a snowy map")
+	_check(GSWeatherClimate.detect({"environment": {"climate": "arid"}, "surfaces": drawn["surfaces"]}) == &"arid", "the map's own climate wins")
+	_check(GSWeatherClimate.detect({"environment": {"climate": "lunar"}}, "plain") == &"temperate", "an unknown declared climate is ignored")
+	var rainy := {"entities": [{"classname": "func_precipitation", "keys": {"preciptype": "0"}}]}
+	_check(GSWeatherClimate.detect({"lighting": {"sky_name": "sky_dust"}}, "x", rainy) == &"rainy", "what the map rains beats its sky")
+	_check(GSWeatherClimate.detect({"lighting": {"sky_name": "sky_dust"}}, "dm-x") == &"arid", "a dust sky is arid")
+	_check(GSWeatherClimate.detect({"lighting": {"sky_name": "tides"}}, "surf_x") == &"coastal", "a sea sky is coastal")
+	_check(GSWeatherClimate.detect({"lighting": {"sky_name": "space_13"}}, "bhop_ice") == &"indoor", "space has no weather")
+	_check(GSWeatherClimate.detect({"id": "zm_antarctic_hospital", "boxes": []}) == &"snowy", "the map's name is read")
+	_check(GSWeatherClimate.detect({}, "zm_officeattack") == &"temperate", "no sign at all is temperate, and \"office\" is not ice")
+	_check(GSWeatherClimate.detect({"boxes": [{"mat": "sand", "size": [40, 1, 40]}, {"mat": "concrete", "size": [4, 9, 4]}]}, "x") == &"arid", "a floor of sand is arid")
+	var cactus := {"props": [{"model": "models/props_foliage/cactus01.mdl"}]}
+	_check(GSWeatherClimate.detect(cactus, "ctf_bank_job") == &"temperate", "a cactus in a pot decides nothing by itself")
+	_check(GSWeatherClimate.detect(cactus.merged({"lighting": {"fog": {"colour": [0.8, 0.6, 0.4]}}}), "cp_x") == &"arid", "a cactus in a sandy haze is a desert")
+	var seen := {}
+	var same := true
+	var allowed := true
+	for climate: StringName in GSWeatherClimate.CLIMATES:
+		for n in 400:
+			var kind := GSWeatherRandom.resolve(n + 1, &"map", climate)
+			same = same and kind == GSWeatherClimate.resolve(n + 1, climate)
+			allowed = allowed and float(GSWeatherClimate.weights(climate)[GSWeatherRandom.KINDS.find(kind)]) > 0.0
+			seen[[climate, kind]] = true
+	_check(same, "the same seed and climate give the same weather")
+	_check(allowed, "a climate rolls only what it weighs")
+	_check(not seen.has([&"arid", &"snow"]) and not seen.has([&"arid", &"blizzard"]), "arid never snows")
+	_check(not seen.has([&"snowy", &"rain"]) and not seen.has([&"snowy", &"storm"]) and seen.has([&"snowy", &"snow"]), "snowy snows and never rains")
+	_check(GSWeatherRandom.roll(5, &"map", 1.0, &"indoor") == GSWeatherRandom.roll(5, &"clear"), "indoor is clear")
+	_check(GSWeatherRandom.resolve(9, &"random", &"arid") == GSWeatherRandom.resolve(9, &"random"), "a climate changes nothing but the map kind")
+	_check(GSWeatherRandom.roll(9, &"map", 1.0, &"snowy") == GSWeatherRandom.roll(9, GSWeatherRandom.resolve(9, &"map", &"snowy")), "the map roll is the drawn kind's roll")
+
+
 # --- fixtures -----------------------------------------------------------------
+
+func _test_sky_rules() -> void:
+	_section("time of day and brightness rules")
+	_check(GSSkyRules.hour_of("map") < 0.0 and GSSkyRules.hour_of(" Night ") == 0.0 and GSSkyRules.hour_of("17.5") == 17.5, "words and hours are read")
+	_check(is_nan(GSSkyRules.hour_of("noonish")) and is_nan(GSSkyRules.hour_of("25")) and is_nan(GSSkyRules.hour_of("-3")), "anything else is none")
+	var rules := GSSkyRules.new()
+	var changes: Array[int] = [0]
+	var _c := rules.changed.connect(func() -> void: changes[0] += 1)
+	_check(rules.hour_at(500.0) < 0.0, "the default is the map's own light at any time")
+	_check(rules.set_cvar("sv_time_of_day", "dusk") and rules.set_cvar("sv_time_cycle_sec", "240") and is_equal_approx(rules.hour_at(60.0), 23.5),
+		"a cycle runs on from the hour (%.2f)" % rules.hour_at(60.0))
+	_check(is_equal_approx(rules.hour_at(60.0), rules.hour_at(300.0)), "and comes round")
+	_check(rules.set_cvar("sv_light_level", "0") and rules.light_level.to_float() == GSSkyRules.LIGHT_MIN and not rules.set_cvar("sv_light_level", "nan"), "brightness is clamped, never black or not a number")
+	_check(not rules.set_cvar("sv_time_of_day", "x") and rules.time_of_day == "dusk" and changes[0] == 3, "a refused value changes nothing (%d)" % changes[0])
+
 
 func _storm(extra: Dictionary = {}) -> Dictionary:
 	var d := {

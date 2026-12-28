@@ -6,8 +6,8 @@ extends RefCounted
 ## raised to LEVEL when something a game could have called is removed or changes meaning,
 ## because every pack built before that no longer compiles against this addon.
 
-# 1: GSWeatherDoc, GSWeatherSchedule, GSWeatherConfig and the GSWeather node.
-# 2: GSWeather.fade_in.
+# 1: GSWeatherDoc, GSWeatherSchedule, GSWeatherConfig and the GSWeather node. 2: GSWeather.fade_in.
 # 3: GSWeatherRandom, GSSnowCover and GSWindSound.
-const LEVEL := 3
+# 4: The overcast sky with GSWeather.set_time_of_day and rebind_sky, GSSkyRules, GSWeatherClimate and the &"map" kind.
+const LEVEL := 4
 const OLDEST := 1

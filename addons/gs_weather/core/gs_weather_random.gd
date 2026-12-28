@@ -12,6 +12,8 @@ const STORM := &"storm"
 const SNOW := &"snow"
 const BLIZZARD := &"blizzard"
 const FOG := &"fog"
+## The setting that asks for the weather of the map's climate ([GSWeatherClimate]).
+const MAP := &"map"
 
 ## Every kind [method roll] makes, in the order [constant WEIGHTS] weighs them.
 const KINDS: Array[StringName] = [CLEAR, RAIN, STORM, SNOW, BLIZZARD, FOG]
@@ -36,11 +38,11 @@ enum _Draw { KIND, SEED, WIND_SPEED, WIND_DIR, WIND_GUST, WIND_PERIOD, DENSITY, 
 
 
 ## The weather of [param weather_seed]: a document [method GSWeatherDoc.parse] accepts. [param kind] is one of
-## [constant KINDS], or &"random" to let the seed pick; an unknown kind is clear. [param intensity] 1 is the kind as
+## [constant KINDS], &"random" to let the seed pick, or &"map" to let it pick for [param climate]; an unknown kind is clear. [param intensity] 1 is the kind as
 ## designed, 0 leaves only its air, above 1 is heavier up to what a document can hold.
-static func roll(weather_seed: int, kind: StringName = RANDOM, intensity: float = 1.0) -> Dictionary:
+static func roll(weather_seed: int, kind: StringName = RANDOM, intensity: float = 1.0, climate: StringName = &"temperate") -> Dictionary:
 	var s := GSRandomStream.new(weather_seed, &"gs_weather.random")
-	var k := resolve(weather_seed, kind)
+	var k := resolve(weather_seed, kind, climate)
 	var power := maxf(intensity, 0.0) if is_finite(intensity) else 1.0
 	var speeds: Vector2 = WIND_SPEED[k]
 	var gusts: Vector2 = WIND_GUST[k]
@@ -71,16 +73,16 @@ static func roll(weather_seed: int, kind: StringName = RANDOM, intensity: float 
 	return doc
 
 
-## The kind [method roll] makes for these arguments: what &"random" picked, or clear for an unknown one.
-static func resolve(weather_seed: int, kind: StringName) -> StringName:
-	if kind != RANDOM:
+## The kind [method roll] makes for these arguments: what &"random" or &"map" picked, or clear for an unknown one.
+## [param climate] is one of [constant GSWeatherClimate.CLIMATES] and counts only for &"map".
+static func resolve(weather_seed: int, kind: StringName, climate: StringName = &"temperate") -> StringName:
+	if kind != RANDOM and kind != MAP:
 		return kind if KINDS.has(kind) else CLEAR
-	var total := 0.0
-	for w in WEIGHTS:
-		total += w
+	var weighted: Array = GSWeatherClimate.weights(climate) if kind == MAP else WEIGHTS
+	var total: float = weighted.reduce(func(sum: float, w: float) -> float: return sum + w, 0.0)
 	var at := GSRandomStream.new(weather_seed, &"gs_weather.random").unit_at(_Draw.KIND) * total
 	for i in KINDS.size():
-		at -= WEIGHTS[i]
+		at -= float(weighted[i])
 		if at < 0.0:
 			return KINDS[i]
 	return CLEAR

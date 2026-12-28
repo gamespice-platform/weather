@@ -20,11 +20,13 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `core/gs_weather_schedule.gd` | `GSWeatherSchedule`: pure functions of (seed, time): `strike`, `strikes_between`, `thunders_between`, `flash_at`, `wind_at` |
 | `core/gs_weather_config.gd` | `GSWeatherConfig`: quality, density scale, `allow_flashes`, `flash_scale` (a `GSConfig`) |
 | `core/gs_weather_random.gd` | `GSWeatherRandom`: `roll(seed, kind, intensity)` answers a document (clear, rain, storm, snow, blizzard, fog, random), the same on every peer; `with_wind`, `snow_rate` |
+| `core/gs_weather_climate.gd` | `GSWeatherClimate`: `detect(manifest, map_name, world)` answers a map's climate (`environment.climate` first), `resolve(seed, climate)` the &"map" weather. The same rules as gs-map-convert's `gsbsp/climate.py` |
 | `runtime/gs_snow_cover.gd` (+ `.gdshader`) | `GSSnowCover`: snow lying on a map's open, up-facing surfaces; `attach`, `set_rate`, `clear` |
 | `runtime/gs_wind_sound.gd` | `GSWindSound`: a synthesized wind that follows a speed; `set_speed`, `volume` |
 | `runtime/gs_weather.gd` | `GSWeather`: the node; `apply`, `setup`, `clear`, `advance`, `wind`, `describe`; signals `lightning`, `thunder`, `ambience_changed`, `ambience_inside_changed` |
 | `runtime/gs_weather_bolt.gd` | `GSWeatherBolt`: the bolt's polyline and ribbon mesh (pure geometry) |
 | `gs_weather_api.gd` | the API level (`GSAddonApi` rule) |
+| `runtime/gs_mood_sky.gdshader`, `set_time_of_day` | the overcast sky, day/night and level brightness; the lights are driven by GameSpice Sim's `GSSimSkyLight` (nothing changes without it). A level shader joins in with the uniforms `gs_sky_flat`, `gs_sky_mul`, `gs_sky_lamps`. Suite: `examples/sky_selftest.tscn` (needs GameSpice Sim) |
 | `examples/weather_selftest.tscn`, `examples/snow_wind_selftest.tscn` | the suites: documents, schedule, fog and flash; random weather, snow cover and wind sound |
 | `examples/weather_demo.tscn` | snow, blizzard, snow cover, rain, storm, fog, and a held flash (`--mode`, `--shot`, `--depth`) |
 
