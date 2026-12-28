@@ -17,8 +17,8 @@ const MAP := &"map"
 
 ## Every kind [method roll] makes, in the order [constant WEIGHTS] weighs them.
 const KINDS: Array[StringName] = [CLEAR, RAIN, STORM, SNOW, BLIZZARD, FOG]
-## How often &"random" picks each of [constant KINDS]; clear leads.
-const WEIGHTS: Array[float] = [5.0, 2.0, 1.0, 1.5, 0.75, 1.0]
+## How often &"random" picks each of [constant KINDS]; most matches are dry and clear.
+const WEIGHTS: Array[float] = [12.0, 1.2, 0.5, 0.6, 0.15, 1.0]
 
 ## Metres a second, calmest and strongest, each kind rolls at intensity 1.
 const WIND_SPEED := {
@@ -31,10 +31,14 @@ const WIND_GUST := {
 	SNOW: Vector2(0.1, 0.4), BLIZZARD: Vector2(0.5, 1.0), FOG: Vector2(0.0, 0.2),
 }
 
+## The share of storms that are a hurricane: the heaviest rain, wind and the shortest sight. Rare.
+const HURRICANE_SHARE := 0.15
+const HURRICANE_WIND := Vector2(28.0, 36.0)
+
 ## The ceiling a document accepts for the precipitation's density.
 const MAX_DENSITY := 4.0
 
-enum _Draw { KIND, SEED, WIND_SPEED, WIND_DIR, WIND_GUST, WIND_PERIOD, DENSITY, FOG_END, FOG_TONE, STRIKES, REACH }
+enum _Draw { KIND, SEED, WIND_SPEED, WIND_DIR, WIND_GUST, WIND_PERIOD, DENSITY, FOG_END, FOG_TONE, STRIKES, REACH, HURRICANE }
 
 
 ## The weather of [param weather_seed]: a document [method GSWeatherDoc.parse] accepts. [param kind] is one of
@@ -44,7 +48,8 @@ static func roll(weather_seed: int, kind: StringName = RANDOM, intensity: float 
 	var s := GSRandomStream.new(weather_seed, &"gs_weather.random")
 	var k := resolve(weather_seed, kind, climate)
 	var power := maxf(intensity, 0.0) if is_finite(intensity) else 1.0
-	var speeds: Vector2 = WIND_SPEED[k]
+	var hurricane := k == STORM and s.unit_at(_Draw.HURRICANE) < HURRICANE_SHARE
+	var speeds: Vector2 = HURRICANE_WIND if hurricane else WIND_SPEED[k]
 	var gusts: Vector2 = WIND_GUST[k]
 	var doc := {
 		"seed": s.range_i_at(_Draw.SEED, 1, 0x7fffffff),
@@ -56,11 +61,13 @@ static func roll(weather_seed: int, kind: StringName = RANDOM, intensity: float 
 	}
 	match k:
 		RAIN:
-			_fall(doc, s, "rain", Vector2(0.8, 1.6), power)
-			_fog(doc, s, Color(0.42, 0.46, 0.52), Vector2(200.0, 320.0), 0.6, power)
+			# Drizzle to a downpour: the harder it falls, the less far anyone sees.
+			_fall(doc, s, "rain", Vector2(0.4, 2.0), power)
+			var heavy := s.unit_at(_Draw.DENSITY)
+			_fog(doc, s, Color(0.42, 0.46, 0.52), Vector2(320.0, 420.0).lerp(Vector2(110.0, 150.0), heavy), lerpf(0.4, 0.8, heavy), power)
 		STORM:
-			_fall(doc, s, "rain", Vector2(2.4, 3.4), power)
-			_fog(doc, s, Color(0.26, 0.29, 0.35), Vector2(130.0, 200.0), 0.8, power)
+			_fall(doc, s, "rain", Vector2(4.0, 4.0) if hurricane else Vector2(2.4, 3.4), power)
+			_fog(doc, s, Color(0.26, 0.29, 0.35), Vector2(32.0, 48.0) if hurricane else Vector2(70.0, 130.0), 0.97 if hurricane else 0.9, power)
 			_thunder(doc, s, power)
 		SNOW:
 			_fall(doc, s, "snow", Vector2(0.8, 1.8), power)
