@@ -58,4 +58,8 @@ void sky() {
 	deck *= mix(0.09, 1.0, day);
 
 	COLOR = mix(colour, deck, smoothstep(0.0, 0.85, overcast));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// This renderer reads a sky's colour as sRGB: linear values there make a rain sky nearly black.
+	COLOR = mix(COLOR * 12.92, 1.055 * pow(max(COLOR, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), COLOR));
+#endif
 }
