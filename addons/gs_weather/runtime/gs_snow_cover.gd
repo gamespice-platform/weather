@@ -25,6 +25,8 @@ var _native: Object = ClassDB.instantiate(&"GSSimSnowCover") if ClassDB.class_ex
 @export var bake_ms: float = 2.0
 ## Cells along the longer side of the height field, at most.
 @export var resolution: int = 1024
+## Shaders whose surfaces take snow though their code reads as see-through or unshaded: a map whose light is baked.
+@export var snow_shaders: Array[Shader] = []
 ## Reads the map on a headless host too, where nothing can be drawn.
 @export var bake_headless: bool = false
 
