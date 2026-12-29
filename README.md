@@ -4,6 +4,22 @@ Everyday weather for Godot games: snow, rain, thunderstorms, wind and fog, descr
 
 A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn` is the headless test and `examples/weather_demo.tscn` shows it. A few games in [Zee's Games](https://zeesgames.com) put weather on their maps with it, on live servers built from GameSpice addons. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/weather/issues).
 
+## In game
+
+Captured in [Fatal Contact](https://github.com/zees-games/game-fatal-contact) on its `dm_atrium` map.
+
+| Rain | Thunderstorm |
+| --- | --- |
+| ![Rain](docs/media/rain.gif) | ![Thunderstorm](docs/media/storm.gif) |
+| **Snow** | **Blizzard** |
+| ![Snow](docs/media/snow.gif) | ![Blizzard](docs/media/blizzard.gif) |
+| **Fog** | **Clear** |
+| ![Fog](docs/media/fog.gif) | ![Clear](docs/media/clear.jpg) |
+
+Lying snow builds up on open ground:
+
+![Snow cover](docs/media/snowcover.jpg)
+
 ## What it does
 
 | Feature | State |
@@ -126,6 +142,8 @@ These games vendor this addon:
 - [Murder Mystery](https://zeesgames.com/murder-mystery) - per-map weather documents
 - [Wipeout](https://zeesgames.com/wipeout) - the weather view over the course
 - [Dangerous Delivery](https://zeesgames.com/dangerous-delivery) - weather documents and the client weather state
+- [Fatal Contact](https://github.com/zees-games/game-fatal-contact) - `sv_weather` and `sv_time_of_day` on every map, snow cover and wind sound
+- [Zombie Zone](https://github.com/zees-games/game-zombie-zone) - weather on its maps
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
 
