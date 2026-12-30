@@ -10,15 +10,15 @@ Captured in [Fatal Contact](https://github.com/zees-games/game-fatal-contact) on
 
 | Rain | Thunderstorm |
 | --- | --- |
-| ![Rain](docs/media/rain.gif) | ![Thunderstorm](docs/media/storm.gif) |
+| ![Rain](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/rain.gif) | ![Thunderstorm](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/storm.gif) |
 | **Snow** | **Blizzard** |
-| ![Snow](docs/media/snow.gif) | ![Blizzard](docs/media/blizzard.gif) |
+| ![Snow](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/snow.gif) | ![Blizzard](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/blizzard.gif) |
 | **Fog** | **Clear** |
-| ![Fog](docs/media/fog.gif) | ![Clear](docs/media/clear.jpg) |
+| ![Fog](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/fog.gif) | ![Clear](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/clear.jpg) |
 
 Lying snow builds up on open ground:
 
-![Snow cover](docs/media/snowcover.jpg)
+![Snow cover](https://raw.githubusercontent.com/gamespice-platform/weather/main/docs/media/snowcover.jpg)
 
 ## What it does
 
@@ -146,6 +146,10 @@ These games vendor this addon:
 - [Zombie Zone](https://github.com/zees-games/game-zombie-zone) - weather on its maps
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): Everyday weather as a document: precipitation, fog, wind, thunder and the sound ids that go with them.
 
 ## Status
 
