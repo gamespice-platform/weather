@@ -41,20 +41,20 @@ Lying snow builds up on open ground:
 ## Install / Getting started
 
 1. Get [Godot 4.7+](https://godotengine.org/download).
-2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_weather/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-weather in *Project > Project Settings > Plugins*.
+2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_weather/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project, install [GameSpice Sim](https://github.com/gamespice-platform/sim) and enable gs-weather in *Project > Project Settings > Plugins*.
 
 | Addon | Needed? | What it adds |
 | --- | --- | --- |
 | GameSpice Core | Required | Config and results. |
 | [GameSpice FX](https://github.com/gamespice-platform/fx) (API level 5 or newer) | Optional | Draws the precipitation, volumes included. |
 | [GameSpice Lighting](https://github.com/gamespice-platform/lighting) (API level 6 or newer) | Optional | Writes the fog onto the world's environment. |
-| [GameSpice Sim](https://github.com/gamespice-platform/sim) (API level 132 or newer) | Optional | Native code for the snow and wind bakes; scripts do the same work without it. |
+| [GameSpice Sim](https://github.com/gamespice-platform/sim) (API level 132 or newer) | Required | Runs the weather's frame work, the snow cover and the wind sound, including both bakes; there is no script version. |
 
-A dedicated server with neither still parses documents, runs the lightning schedule and emits the signals.
+A dedicated server without FX and Lighting still parses documents, runs the lightning schedule and emits the signals.
 
 ```bash
 git clone https://github.com/gamespice-platform/weather
-cp -r weather/addons/gs_weather your-project/addons/   # then enable the plugin; copy gs_core too
+cp -r weather/addons/gs_weather your-project/addons/   # then enable the plugin; copy gs_core too and install GameSpice Sim
 ```
 
 ## Use
