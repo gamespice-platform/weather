@@ -1,10 +1,8 @@
 # Runtime scripts checked by gs-ci scripts/check-gd-perf.py (tools/gd_perf_lint.py).
 # One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv.
-addons/gs_weather/core/gs_snow_bake.gd
 addons/gs_weather/core/gs_weather_config.gd
 addons/gs_weather/core/gs_weather_doc.gd
 addons/gs_weather/core/gs_weather_schedule.gd
-addons/gs_weather/core/gs_wind_loop.gd
 addons/gs_weather/gs_weather_api.gd
 addons/gs_weather/runtime/gs_snow_cover.gd
 addons/gs_weather/runtime/gs_weather.gd
