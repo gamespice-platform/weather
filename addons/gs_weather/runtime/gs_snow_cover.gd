@@ -64,7 +64,12 @@ var _drawn_depth := -1.0
 var _ready_to_draw := false
 
 
+var _ticker: Node = null
+
+
 func _ready() -> void:
+	if _native != null:
+		_ticker = _native.attach_ticker(self)
 	_wake()
 
 
@@ -127,17 +132,14 @@ func _drop() -> void:
 
 
 func _wake() -> void:
-	set_process(is_inside_tree() and (_phase != _Phase.IDLE or _is_changing()))
+	if _ticker != null:
+		_ticker.set_process(is_inside_tree() and (_phase != _Phase.IDLE or _is_changing()))
+	else:
+		set_process(is_inside_tree() and (_phase != _Phase.IDLE or _is_changing()))
 
 
 func _is_changing() -> bool:
 	return (_rate > 0.0 and depth < 1.0) or (_rate < 0.0 and depth > 0.0)
-
-
-# native-twin: GSSimSnowCover.step
-func _process(delta: float) -> void:
-	if _native != null:
-		_native.call("step", self, delta, cover_shader)  # perf-lint: allow dynamic_call one call a frame into Rust
 
 
 ## Tells the graphics card the depth when it has changed enough to see.

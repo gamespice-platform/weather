@@ -34,7 +34,12 @@ var _low: AudioStreamPlayer = null
 var _high: AudioStreamPlayer = null
 
 
+var _ticker: Node = null
+
+
 func _ready() -> void:
+	if _native != null:
+		_ticker = _native.attach_ticker(self)
 	_wake()
 
 
@@ -44,7 +49,7 @@ func set_speed(metres_per_second: float) -> void:
 	if next == _speed:
 		return
 	_speed = next
-	if not is_processing():
+	if not (_ticker.is_processing() if _ticker != null else is_processing()):
 		_wake()
 
 
@@ -69,13 +74,10 @@ func is_sounding() -> bool:
 
 
 func _wake() -> void:
-	set_process(is_inside_tree() and DisplayServer.get_name() != "headless" and (_speed > CALM or _heard > 0.0))
-
-
-# native-twin: GSSimWindSound.step
-func _process(delta: float) -> void:
-	if _native != null:
-		_native.call("step", self, delta)  # perf-lint: allow dynamic_call one call a frame into Rust
+	if _ticker != null:
+		_ticker.set_process(is_inside_tree() and DisplayServer.get_name() != "headless" and (_speed > CALM or _heard > 0.0))
+	else:
+		set_process(is_inside_tree() and DisplayServer.get_name() != "headless" and (_speed > CALM or _heard > 0.0))
 
 
 func _route() -> void:
