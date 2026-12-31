@@ -2,6 +2,8 @@
 
 Everyday weather for Godot games: snow, rain, thunderstorms, wind and fog, described per map as a document, so any game gets them by adding a node.
 
+Requires Godot 4.7+.
+
 A GameSpice addon, MIT, built with Claude Code. `examples/weather_selftest.tscn` is the headless test and `examples/weather_demo.tscn` shows it. A few games in [Zee's Games](https://zeesgames.com) put weather on their maps with it, on live servers built from GameSpice addons. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/weather/issues).
 
 ## In game
@@ -38,7 +40,7 @@ Lying snow builds up on open ground:
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_weather/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-weather in *Project > Project Settings > Plugins*.
 
 | Addon | Needed? | What it adds |
