@@ -69,15 +69,6 @@ addons/gs_weather/runtime/gs_snow_cover.gd::is_ready_to_draw::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::piece_count::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::rate::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::set_rate::hot_gdscript	2
-addons/gs_weather/runtime/gs_weather.gd::_apply_fog_plain::hot_gdscript	8
-addons/gs_weather/runtime/gs_weather.gd::_draw_bolt::hot_gdscript	25
-addons/gs_weather/runtime/gs_weather.gd::_emit_strikes::hot_gdscript	7
-addons/gs_weather/runtime/gs_weather.gd::_end_flash::hot_gdscript	8
-addons/gs_weather/runtime/gs_weather.gd::_events::hot_gdscript	5
-addons/gs_weather/runtime/gs_weather.gd::_find_env::hot_gdscript	12
-addons/gs_weather/runtime/gs_weather.gd::_flash_allowed::hot_gdscript	1
-addons/gs_weather/runtime/gs_weather.gd::_sync_fx::hot_gdscript	12
-addons/gs_weather/runtime/gs_weather.gd::_update_flash::hot_gdscript	23
 addons/gs_weather/runtime/gs_weather.gd::advance_with_camera::hot_gdscript	4
 addons/gs_weather/runtime/gs_weather.gd::apply_config::hot_gdscript	1
 addons/gs_weather/runtime/gs_weather.gd::can_render::hot_gdscript	1
@@ -87,8 +78,6 @@ addons/gs_weather/runtime/gs_weather.gd::fx_available::hot_gdscript	1
 addons/gs_weather/runtime/gs_weather.gd::gust::hot_gdscript	5
 addons/gs_weather/runtime/gs_weather.gd::lighting_available::hot_gdscript	1
 addons/gs_weather/runtime/gs_weather.gd::wind::hot_gdscript	1
-addons/gs_weather/runtime/gs_weather_bolt.gd::mesh::hot_gdscript	23
-addons/gs_weather/runtime/gs_weather_bolt.gd::points::hot_gdscript	22
 addons/gs_weather/runtime/gs_wind_sound.gd::_play::hot_gdscript	17
 addons/gs_weather/runtime/gs_wind_sound.gd::_rest::hot_gdscript	2
 addons/gs_weather/runtime/gs_wind_sound.gd::_route::hot_gdscript	5

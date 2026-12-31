@@ -14,13 +14,12 @@ extends Node3D
 ## w.advance(delta, camera.global_position, match_time_seconds)
 ## [/codeblock]
 ##
-## [b]Precipitation is gs-fx's, fog is gs-lighting's, and both are optional.[/b] When gs-fx is
-## in the build the precipitation section is handed to its weather node (volumes and all); when
-## GameSpice Lighting is in the build the fog is written onto the world's existing [Environment] by
-## the same code that writes a map's lighting, never a second [WorldEnvironment]. Neither is
-## named in this file, so a headless server with neither still parses documents, runs the
-## schedule, answers [method wind] and emits [signal lightning] and [signal thunder]. The
-## addons are reached by path and API level ([method fx_available], [method lighting_available]).
+## [b]Precipitation is gs-fx's, and optional.[/b] When gs-fx is in the build the precipitation
+## section is handed to its weather node (volumes and all), reached by path and API level
+## ([method fx_available]) and not named in this file, so a headless server without it still
+## parses documents, runs the schedule, answers [method wind] and emits [signal lightning] and
+## [signal thunder]. The fog is written onto the world's existing [Environment], the fields
+## GameSpice Lighting writes for a map's own fog, never a second [WorldEnvironment].
 ##
 ## [b]Lightning is not networked.[/b] [method advance] takes the shared match time, and the strikes
 ## are a function of the document's seed and that time ([GSWeatherSchedule]). Pass a negative
@@ -34,10 +33,7 @@ const CHANNEL := "weather"
 ## OFF draws nothing (no precipitation, flash or bolt) but the schedule, wind and signals run.
 enum Quality { OFF, LOW, HIGH }
 
-## Fog is applied from this alone when GameSpice Lighting is absent; the path of the optional rig.
 const _FX_SCRIPT := "res://addons/gs_fx/runtime/gs_fx_weather.gd"
-const _LIGHT_RIG := "res://addons/gs_lighting/runtime/gs_light_rig.gd"
-const _LIGHT_DOC := "res://addons/gs_lighting/core/gs_light_document.gd"
 
 ## The API levels of the optional addons this needs (what introduced what is used).
 const FX_LEVEL := 5
@@ -130,7 +126,7 @@ static func fx_available() -> bool:
 	return GSAddonApi.build_level("gs_fx") >= FX_LEVEL
 
 
-## Whether GameSpice Lighting is in this build at a level that can write fog onto an environment.
+## Whether GameSpice Lighting is in this build at a level whose rig can write fog; the suite compares the two.
 static func lighting_available() -> bool:
 	return GSAddonApi.build_level("gs_lighting") >= LIGHTING_LEVEL
 
@@ -177,7 +173,7 @@ func setup(d: GSWeatherDoc) -> void:
 	_ramp = 0.0 if fade_in > 0.0 else 1.0
 	if d.has_precipitation:
 		_build_fx()
-	GSLog.info(CHANNEL, "weather set", {"doc": d.describe(), "fx": _fx != null, "fog_via": "gs-lighting" if lighting_available() else "plain"})
+	GSLog.info(CHANNEL, "weather set", {"doc": d.describe(), "fx": _fx != null})
 	ambience_changed.emit({"loop": d.ambience_loop, "wind": d.ambience_wind} if d.has_ambience else {})
 	_queue_sky()
 
@@ -326,114 +322,9 @@ func _build_fx() -> void:
 		_fx.connect("audible_changed", func(_sound: StringName, inside: bool) -> void: ambience_inside_changed.emit(inside))
 
 
-func _find_env() -> Environment:
-	if not is_inside_tree():
-		return null
-	if environment_ref != null:
-		var res := environment_ref.resolve(self)
-		var we: WorldEnvironment = res.value as WorldEnvironment if res.ok else null
-		if we != null and we.environment != null:
-			return we.environment
-		if not _ref_warned:
-			_ref_warned = true
-			GSLog.warn(CHANNEL, "environment_ref found no WorldEnvironment with an Environment; using the viewport's", {"ref": environment_ref.describe()})
-	var w := get_viewport().find_world_3d() if get_viewport() != null else null
-	return w.environment if w != null else null
-
-
-func _apply_fog() -> void:
-	if not _fog_dirty:
-		return
-	var env := _find_env()
-	if env == null:
-		if not _env_warned:
-			_env_warned = true
-			GSLog.warn(CHANNEL, "no world environment to write fog onto; the fog waits for one (weather never makes a second)")
-		return
-	# Saved once per environment: a fade lerps from the map's own fog, not from weather's last frame.
-	if _fog_saved.is_empty() or env != _env:
-		if _sky != null:
-			_sky.call("restore")
-		_fog_saved = _snapshot_fog(env)
-		_fog_from = env.fog_density if env.fog_enabled else 0.0
-	_env = env
-	if lighting_available():
-		var light_doc: Variant = (load(_LIGHT_DOC) as Script).call("from_dictionary", {"fog": {
-			"enabled": true, "colour": [doc.fog_colour.r, doc.fog_colour.g, doc.fog_colour.b],
-			"start": doc.fog_start, "end": doc.fog_end, "max_density": doc.fog_max_density}})
-		(load(_LIGHT_RIG) as Script).call("apply_fog", env, light_doc, 1.0)
-	else:
-		_apply_fog_plain(env)
-	_fog_full = env.fog_density
-	if _ramp < 1.0:
-		env.fog_density = lerpf(_fog_from, _fog_full, _ramp)
-	_fog_dirty = false
-	if _sky != null:
-		_sky.call("refresh")
-
-
-## What gs-lighting's rig writes, for a build without it. A test pins the two together.
-func _apply_fog_plain(env: Environment) -> void:
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = doc.fog_colour
-	env.fog_depth_begin = doc.fog_start
-	env.fog_depth_end = maxf(doc.fog_end, doc.fog_start + 1.0)
-	env.fog_density = clampf(doc.fog_max_density, 0.0, 1.0)
-	env.fog_depth_curve = 1.0
-	env.fog_sky_affect = 0.0
-
-
-static func _snapshot_fog(env: Environment) -> Dictionary:
-	return {
-		"fog_enabled": env.fog_enabled, "fog_mode": env.fog_mode, "fog_light_color": env.fog_light_color,
-		"fog_depth_begin": env.fog_depth_begin, "fog_depth_end": env.fog_depth_end,
-		"fog_density": env.fog_density, "fog_depth_curve": env.fog_depth_curve,
-		"fog_sky_affect": env.fog_sky_affect,
-	}
-
-
-func _end_flash() -> void:
-	_flash_level = 0.0
-	if _flashing and _env != null:
-		_env.background_energy_multiplier = _flash_base_bg
-		_env.ambient_light_energy = _flash_base_amb
-	_flashing = false
-	if _bolt != null:
-		_bolt.visible = false
-	_bolt_slot = -1
-
-
-func _draw_bolt(slot: int, camera_pos: Vector3, level: float) -> void:
-	if not doc.bolt or config.quality < Quality.HIGH or not can_render() or slot < 0:
-		return
-	if _bolt == null:
-		_bolt = MeshInstance3D.new()
-		_bolt.top_level = true
-		_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.disable_fog = true
-		mat.albedo_color = Color(0.85, 0.9, 1.0, 1.0)
-		_bolt.material_override = mat
-		add_child(_bolt)
-	var mat2 := _bolt.material_override as StandardMaterial3D
-	mat2.albedo_color.a = clampf(level * 1.4, 0.0, 1.0)
-	if _bolt_slot != slot:
-		_bolt_slot = slot
-		var st := GSWeatherSchedule.strike(doc, slot)
-		var ground: Vector3 = st["position"]
-		var top := ground + Vector3.UP * doc.thunder_height
-		var metres := camera_pos.distance_to(ground)
-		_bolt.mesh = GSWeatherBolt.mesh(GSWeatherBolt.points(doc, st, top, ground), camera_pos, 0.25 + metres * 0.006)
-	_bolt.visible = true
-
-
 func _teardown() -> void:
-	_end_flash()
+	if _native != null:
+		_native.call("end_flash", self)
 	if _sky != null:
 		_sky.call("restore")
 	if _bolt != null:

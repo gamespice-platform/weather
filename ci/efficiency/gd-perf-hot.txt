@@ -8,7 +8,6 @@ addons/gs_weather/core/gs_wind_loop.gd
 addons/gs_weather/gs_weather_api.gd
 addons/gs_weather/runtime/gs_snow_cover.gd
 addons/gs_weather/runtime/gs_weather.gd
-addons/gs_weather/runtime/gs_weather_bolt.gd
 addons/gs_weather/runtime/gs_wind_sound.gd
 
 # core/gs_weather_random.gd is not listed: it builds a plain JSON document when the weather changes, never per frame.

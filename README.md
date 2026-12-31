@@ -45,7 +45,7 @@ Lying snow builds up on open ground:
 | --- | --- | --- |
 | GameSpice Core | Required | Config and results. |
 | [GameSpice FX](https://github.com/gamespice-platform/fx) (API level 5 or newer) | Optional | Draws the precipitation, volumes included. |
-| [GameSpice Lighting](https://github.com/gamespice-platform/lighting) (API level 6 or newer) | Optional | Writes the fog onto the world's environment. |
+| [GameSpice Lighting](https://github.com/gamespice-platform/lighting) (API level 6 or newer) | Optional | The suite checks the fog against its rig. |
 | [GameSpice Sim](https://github.com/gamespice-platform/sim) (API level 132 or newer) | Optional | Native code for the snow and wind bakes; scripts do the same work without it. |
 
 A dedicated server with neither still parses documents, runs the lightning schedule and emits the signals.

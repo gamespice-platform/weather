@@ -29,6 +29,10 @@ var _quiet := false
 var _quiet_failures := 0
 
 
+# Straight pieces in a bolt's trunk (gs-sim-weather's SEGMENTS).
+const BOLT_SEGMENTS := 18
+
+
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	_run()
@@ -553,11 +557,14 @@ func _test_fog() -> void:
 
 	if GSWeather.lighting_available():
 		var plain_env := Environment.new()
-		w._apply_fog_plain(plain_env)
+		var light_doc: Variant = (load("res://addons/gs_lighting/core/gs_light_document.gd") as Script).call("from_dictionary", {"fog": {
+			"enabled": true, "colour": [w.doc.fog_colour.r, w.doc.fog_colour.g, w.doc.fog_colour.b],
+			"start": w.doc.fog_start, "end": w.doc.fog_end, "max_density": w.doc.fog_max_density}})
+		(load("res://addons/gs_lighting/runtime/gs_light_rig.gd") as Script).call("apply_fog", plain_env, light_doc, 1.0)
 		_check(plain_env.fog_depth_end == env.fog_depth_end and plain_env.fog_density == env.fog_density
 			and plain_env.fog_light_color == env.fog_light_color and plain_env.fog_depth_begin == env.fog_depth_begin
 			and plain_env.fog_mode == env.fog_mode and plain_env.fog_sky_affect == env.fog_sky_affect,
-			"the gs-lighting path and the plain fallback write the same fog")
+			"weather writes the same fog as gs-lighting's rig")
 		_check(GSAddonApi.build_level("gs_lighting") >= GSWeather.LIGHTING_LEVEL, "and at an API level that has apply_fog")
 	w.clear()
 	_check(env.fog_light_color.is_equal_approx(Color(1, 0, 0)) and is_equal_approx(env.fog_depth_end, 33.0) and is_equal_approx(env.fog_density, 0.25),
@@ -677,12 +684,12 @@ func _test_flash_on_environment() -> void:
 	w.clear()
 	_check(env.ambient_light_energy == 1.0 and env.background_energy_multiplier == 1.0, "clearing in the middle of a flash restores the world too")
 
-	var geo := GSWeatherBolt.points(d, st, st["position"] + Vector3.UP * 220.0, st["position"])
-	_check(geo.size() == 3 and geo[0].size() == GSWeatherBolt.SEGMENTS + 1, "a bolt is a trunk and two branches")
-	_check(geo[0][0].is_equal_approx(st["position"] + Vector3.UP * 220.0) and geo[0][GSWeatherBolt.SEGMENTS].is_equal_approx(st["position"]), "from the cloud to the ground point, exactly")
-	var geo2 := GSWeatherBolt.points(d, st, st["position"] + Vector3.UP * 220.0, st["position"])
+	var geo: Array[PackedVector3Array] = w._native.bolt_points(d, st["slot"], st["position"] + Vector3.UP * 220.0, st["position"])
+	_check(geo.size() == 3 and geo[0].size() == BOLT_SEGMENTS + 1, "a bolt is a trunk and two branches")
+	_check(geo[0][0].is_equal_approx(st["position"] + Vector3.UP * 220.0) and geo[0][BOLT_SEGMENTS].is_equal_approx(st["position"]), "from the cloud to the ground point, exactly")
+	var geo2: Array[PackedVector3Array] = w._native.bolt_points(d, st["slot"], st["position"] + Vector3.UP * 220.0, st["position"])
 	_check(geo[1] == geo2[1] and geo[0] == geo2[0], "and the same jags on every client")
-	var m := GSWeatherBolt.mesh(geo, cam, 1.0)
+	var m: ArrayMesh = w._native.bolt_mesh(geo, cam, 1.0)
 	_check(m.get_surface_count() == 1, "the ribbon is one surface")
 	world[0].free()
 

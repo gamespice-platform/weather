@@ -42,11 +42,11 @@ Lightning is a full-screen brightness change, and the accepted guidance is no mo
 
 gs-fx and gs-lighting are optional. A script that names `GSFxWeather` or `GSLightRig` fails to parse in a build without them, and that failure takes the whole file with it. So neither is named: `GSWeather` asks `GSAddonApi.build_level("gs_fx") >= 5` and `("gs_lighting") >= 6`, loads the script by path, and talks to it with `new()`, `call()`, `set()` and `connect()`. This also keeps gs-ci from deriving a hard requirement on them.
 
-Without gs-fx the precipitation is kept in the document and not drawn. Without gs-lighting the fog is written by `_apply_fog_plain`, which sets the same eight `Environment` fields; the suite compares the two paths field by field.
+Without gs-fx the precipitation is kept in the document and not drawn. The fog needs no addon: GameSpice Sim writes the same eight `Environment` fields as gs-lighting's rig, and the suite compares the two field by field when gs-lighting is installed.
 
 ## Fog belongs to the lighting
 
-There is exactly one `WorldEnvironment` in a world and it is the lighting's. Weather therefore never builds one: it writes onto the `Environment` it finds (`environment_ref`, else the viewport's) through `GSLightRig.apply_fog(env, doc, metres_per_unit)`, the same function that writes a map's own fog (added for this, GameSpice Lighting API level 6, and `environment()` now calls it). That keeps one opinion on what the numbers mean: the fog's own maximum density rather than 1.0, the sky left unfogged, depth rather than volumetric.
+There is exactly one `WorldEnvironment` in a world and it is the lighting's. Weather therefore never builds one: it writes onto the `Environment` it finds (`environment_ref`, else the viewport's) in Rust (`GSSimWeather`), field for field what `GSLightRig.apply_fog` writes for a map's own fog. That keeps one opinion on what the numbers mean: the fog's own maximum density rather than 1.0, the sky left unfogged, depth rather than volumetric.
 
 The map's own fog fields are snapshotted before weather writes and put back by `clear()` or by replacing the document, so weather is something a map has for a while, not a one-way edit. With no environment anywhere the fog waits (and says so in `describe()`); it never creates one.
 

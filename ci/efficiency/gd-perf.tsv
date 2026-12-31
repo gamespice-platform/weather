@@ -19,8 +19,3 @@ addons/gs_weather/core/gs_weather_schedule.gd::strikes_between::alloc	1
 addons/gs_weather/core/gs_weather_schedule.gd::thunder_delay::untyped_array	1
 addons/gs_weather/core/gs_weather_schedule.gd::thunders_between::alloc	1
 addons/gs_weather/runtime/gs_weather.gd::<members>::untyped_array	1
-addons/gs_weather/runtime/gs_weather.gd::_find_env::alloc	1
-addons/gs_weather/runtime/gs_weather.gd::_snapshot_fog::untyped_array	1
-addons/gs_weather/runtime/gs_weather_bolt.gd::mesh::alloc	2
-addons/gs_weather/runtime/gs_weather_bolt.gd::points::alloc	1
-addons/gs_weather/runtime/gs_weather_bolt.gd::points::untyped_array	1
