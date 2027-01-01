@@ -74,6 +74,7 @@ func is_sounding() -> bool:
 	return _low != null and _low.playing
 
 
+# hot-script: rules runs when weather starts or a map is attached. Per-tick work here: WRITE IT IN RUST.
 func _wake() -> void:
 	if _ticker != null:
 		_ticker.set_process(is_inside_tree() and DisplayServer.get_name() != "headless" and (_speed > CALM or _heard > 0.0))

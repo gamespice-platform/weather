@@ -74,6 +74,7 @@ func _ready() -> void:
 
 
 ## Starts reading the map under [param map_root], in place of any before it. The depth and the rate stay.
+# hot-script: rules runs when weather starts or a map is attached. Per-tick work here: WRITE IT IN RUST.
 func attach(map_root: Node3D) -> void:
 	_drop()
 	if map_root == null or (DisplayServer.get_name() == "headless" and not bake_headless):
