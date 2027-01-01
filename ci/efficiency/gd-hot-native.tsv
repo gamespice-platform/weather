@@ -26,9 +26,7 @@ addons/gs_weather/core/gs_weather_schedule.gd::thunder_delay::hot_gdscript	1
 addons/gs_weather/core/gs_weather_schedule.gd::thunders_between::hot_gdscript	20
 addons/gs_weather/core/gs_weather_schedule.gd::wind_at::hot_gdscript	6
 addons/gs_weather/runtime/gs_snow_cover.gd::_drop::hot_gdscript	17
-addons/gs_weather/runtime/gs_snow_cover.gd::_is_changing::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::_show_depth::hot_gdscript	9
-addons/gs_weather/runtime/gs_snow_cover.gd::_wake::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::is_ready_to_draw::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::piece_count::hot_gdscript	1
 addons/gs_weather/runtime/gs_snow_cover.gd::rate::hot_gdscript	1
