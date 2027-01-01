@@ -131,6 +131,7 @@ func _drop() -> void:
 	_ready_to_draw = false
 
 
+# hot-script: rules runs on an event: attach, clear or air change. Per-tick work here: WRITE IT IN RUST.
 func _wake() -> void:
 	if _ticker != null:
 		_ticker.set_process(is_inside_tree() and (_phase != _Phase.IDLE or _is_changing()))
@@ -138,6 +139,7 @@ func _wake() -> void:
 		set_process(is_inside_tree() and (_phase != _Phase.IDLE or _is_changing()))
 
 
+# hot-script: rules runs on an event: attach, clear or air change. Per-tick work here: WRITE IT IN RUST.
 func _is_changing() -> bool:
 	return (_rate > 0.0 and depth < 1.0) or (_rate < 0.0 and depth > 0.0)
 
