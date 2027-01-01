@@ -195,6 +195,7 @@ func precipitation_dict() -> Dictionary:
 
 
 ## The seeded stream every schedule draw comes from. Indexed draws advance nothing.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func stream() -> GSRandomStream:
 	if _stream == null:
 		_stream = GSRandomStream.new(seed_value, &"gs_weather")  # a seed key, not a name: renaming it changes every seeded sky
