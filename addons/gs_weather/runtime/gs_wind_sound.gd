@@ -54,6 +54,7 @@ func set_speed(metres_per_second: float) -> void:
 
 
 ## The linear gain of a wind of [param speed] at volume 1: 0 up to [constant CALM], [constant PEAK] from [constant FULL] on.
+# hot-script: rules read for tests and the status report. Per-tick work here: WRITE IT IN RUST.
 static func level(speed: float) -> float:
 	var t := clampf((speed - CALM) / (FULL - CALM), 0.0, 1.0)
 	return PEAK * pow(t, 1.4)
